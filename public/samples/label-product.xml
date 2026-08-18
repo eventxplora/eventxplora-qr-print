@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<label title="Product Price Tag" media="gap">
+  <title align="center">VINTAGE CO.</title>
+  <p align="center" bold="true">ORGANIC MATCHA GREEN TEA</p>
+  <p align="center">Grade A Ceremonial - 100g Tin</p>
+  
+  <divider char="-"/>
+  
+  <title align="center">$24.99</title>
+  
+  <barcode type="CODE128" height="50" width="2" align="center">890123456789</barcode>
+  
+  <qr size="5" ecc="M" align="center">https://vintageco.shop/p/matcha-ceremonial-100g</qr>
+  
+  <p align="center">SKU: TEA-MAT-001 | LOT: 2026A</p>
+</label>

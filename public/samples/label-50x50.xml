@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<label title="50x50mm Square Label" media="gap" width="50" height="50">
+  <title align="center">ARTISAN CO.</title>
+  <p align="center" bold="true">ROASTED COFFEE</p>
+  
+  <divider char="-" length="30"/>
+  
+  <qr size="5" ecc="M" align="center">https://qr.artisan.co/lot/2026-5050</qr>
+  
+  <p align="center" bold="true">ETHIOPIA YIRGACHEFFE</p>
+  <row left="NET WT: 250G" right="$16.50"/>
+  <p align="center">BATCH: #8820 | 50x50mm</p>
+</label>

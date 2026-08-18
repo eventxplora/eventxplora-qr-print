@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<receipt title="Coffee &amp; Bites" media="continuous">
+  <title>COFFEE &amp; BITES</title>
+  <p align="center">123 Tech Avenue, Suite 400</p>
+  <p align="center">Tel: +1 (555) 019-2834</p>
+  <p align="center">Date: 2026-08-18  14:30</p>
+  
+  <divider char="="/>
+  
+  <item name="Caramel Macchiato" price="$4.75"/>
+  <item name="Almond Croissant" price="$3.50"/>
+  <item name="Avocado Toast" price="$8.25"/>
+  <item name="Cold Brew (Large)" price="$4.50"/>
+  
+  <divider char="-"/>
+  
+  <row left="SUBTOTAL" right="$21.00"/>
+  <row left="TAX (8.5%)" right="$1.79"/>
+  <row left="TOTAL DUE" right="$22.79" bold="true"/>
+  
+  <divider char="="/>
+  
+  <p align="center" bold="true">SCAN TO PAY OR JOIN REWARDS</p>
+  <qr size="7" ecc="M" align="center">https://pay.example.com/receipt/CB-982341</qr>
+  
+  <p align="center">Thank you for your visit!</p>
+  <p align="center">Wi-Fi: CoffeeLover | Pass: brew2026</p>
+  
+  <feed lines="2"/>
+  <cut type="full"/>
+</receipt>

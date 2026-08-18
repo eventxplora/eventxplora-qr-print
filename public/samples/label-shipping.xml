@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<label title="Express Shipping Label" media="gap">
+  <title align="center">EXPRESS PARCEL</title>
+  <p align="center" bold="true">PRIORITY 2-DAY AIR</p>
+  
+  <divider char="="/>
+  
+  <p bold="true">SHIP TO:</p>
+  <p bold="true">Dhans K.</p>
+  <p>450 Innovation Parkway</p>
+  <p>Floor 3, Lab 12</p>
+  <p>San Jose, CA 95134</p>
+  
+  <divider char="-"/>
+  
+  <p bold="true">TRACKING NUMBER:</p>
+  <barcode type="CODE128" height="60" width="2" align="center">EXP940551020088921</barcode>
+  
+  <divider char="-"/>
+  
+  <p align="center">SCAN FOR PROOF OF DELIVERY</p>
+  <qr size="6" ecc="M" align="center">https://track.courier.com/pkg?id=EXP940551020088921</qr>
+  
+  <row left="WEIGHT: 1.45 KG" right="ZONE: 4"/>
+</label>

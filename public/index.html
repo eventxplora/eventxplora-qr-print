@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanlife XP-Q600 Thermal Print Studio</title>
+  <meta name="description" content="Web Bluetooth and Serial Bridge ESC/POS Thermal Printing for Scanlife/Xprinter XP-Q600" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Thermal Print Studio</h1>
+        <p>Scanlife / Xprinter XP-Q600 (3-inch USB + Bluetooth ESC/POS)</p>
+      </div>
+    </div>
+
+    <div class="header-status-pills">
+      <div id="bridgeStatusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="bridgeStatusText">Bridge: Checking...</span>
+      </div>
+      <div id="connectionStatusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="connectionStatusText">Printer: Disconnected</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Grid -->
+  <main class="dashboard-grid">
+
+    <!-- Column 1: Connection & Settings -->
+    <section class="card-panel">
+      <div class="panel-header">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
+          </svg>
+          Printer Connection
+        </h2>
+      </div>
+
+      <!-- 4-Path Tab Switcher -->
+      <div class="tab-switcher four-tabs">
+        <button id="tabPathA" class="tab-btn active" onclick="switchPath('A')" title="Direct Web Bluetooth BLE">
+          ⚡ BLE
+        </button>
+        <button id="tabPathB" class="tab-btn" onclick="switchPath('B')" title="Direct Web Serial (USB & Bluetooth COM)">
+          🔌 Web Serial
+        </button>
+        <button id="tabPathC" class="tab-btn" onclick="switchPath('C')" title="Direct WebUSB">
+          🖨 WebUSB
+        </button>
+        <button id="tabPathD" class="tab-btn" onclick="switchPath('D')" title="Local Node.js Serial Bridge">
+          🌉 Bridge
+        </button>
+      </div>
+
+      <!-- PATH A CONTROLS (Web Bluetooth) -->
+      <div id="pathAControls">
+        <div class="form-group">
+          <button id="btnScanBLE" class="btn btn-primary" onclick="scanBluetoothPrinter()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            Scan for Bluetooth Printer
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label for="bleServiceSelect">Target GATT Service</label>
+          <select id="bleServiceSelect" class="form-select" onchange="onBleServiceChanged()">
+            <option value="auto">⚡ Auto-Detect Primary Service</option>
+          </select>
+        </div>
+
+        <div id="customServiceGroup" class="form-group" style="display: none;">
+          <label for="customServiceInput">Custom Service UUID</label>
+          <input id="customServiceInput" type="text" class="form-input" placeholder="e.g. 0000ff00-0000-1000-8000-00805f9b34fb" />
+        </div>
+
+        <div class="form-group">
+          <label for="bleCharSelect">Write Characteristic</label>
+          <select id="bleCharSelect" class="form-select" onchange="onBleCharChanged()">
+            <option value="auto">⚡ Auto-Detect Writable Characteristic</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="bleWriteModeSelect">BLE Write Mode</label>
+          <select id="bleWriteModeSelect" class="form-select">
+            <option value="auto" selected>⚡ Auto-Select (Adaptive)</option>
+            <option value="withResponse">With Response (writeValue / Handshake)</option>
+            <option value="withoutResponse">Without Response (writeValueWithoutResponse - Fast)</option>
+          </select>
+        </div>
+
+        <!-- Connected BLE Device Info -->
+        <div id="bleDeviceInfoBox" class="device-info-box" style="display: none;">
+          <div class="info-row">
+            <span class="info-label">Device:</span>
+            <span id="bleDeviceName" class="info-val">XP-Q600</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Service:</span>
+            <span id="bleActiveService" class="info-val">---</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Characteristic:</span>
+            <span id="bleActiveChar" class="info-val">---</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Write Props:</span>
+            <span id="bleActiveProps" class="info-val">---</span>
+          </div>
+          <button class="btn btn-danger" style="margin-top: 10px; padding: 6px 10px;" onclick="disconnectBluetooth()">
+            Disconnect Printer
+          </button>
+        </div>
+      </div>
+
+      <!-- PATH B CONTROLS (Direct Web Serial API) -->
+      <div id="pathBControls" style="display: none;">
+        <div class="form-group">
+          <button id="btnConnectSerial" class="btn btn-primary" onclick="connectWebSerial()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+              <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+            </svg>
+            Connect Web Serial (USB / COM)
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label for="webSerialBaudSelect">Serial Baud Rate</label>
+          <select id="webSerialBaudSelect" class="form-select">
+            <option value="9600" selected>9600 bps (Standard XP-Q600 Default)</option>
+            <option value="19200">19200 bps</option>
+            <option value="38400">38400 bps (POS standard)</option>
+            <option value="57600">57600 bps</option>
+            <option value="115200">115200 bps (High-Speed USB/BT)</option>
+          </select>
+        </div>
+
+        <div id="webSerialInfoBox" class="device-info-box" style="display: none;">
+          <div class="info-row">
+            <span class="info-label">Status:</span>
+            <span id="webSerialStatus" class="info-val" style="color: var(--accent-emerald);">Connected</span>
+          </div>
+          <button class="btn btn-danger" style="margin-top: 10px; padding: 6px 10px;" onclick="disconnectWebSerial()">
+            Close Serial Port
+          </button>
+        </div>
+      </div>
+
+      <!-- PATH C CONTROLS (Direct WebUSB API) -->
+      <div id="pathCControls" style="display: none;">
+        <div class="form-group">
+          <button id="btnConnectUSB" class="btn btn-primary" onclick="connectWebUSB()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Connect Direct WebUSB
+          </button>
+        </div>
+
+        <div id="webUsbInfoBox" class="device-info-box" style="display: none;">
+          <div class="info-row">
+            <span class="info-label">USB Device:</span>
+            <span id="webUsbName" class="info-val">---</span>
+          </div>
+          <button class="btn btn-danger" style="margin-top: 10px; padding: 6px 10px;" onclick="disconnectWebUSB()">
+            Disconnect USB
+          </button>
+        </div>
+      </div>
+
+      <!-- PATH D CONTROLS (Serial / COM Bridge Server) -->
+      <div id="pathDControls" style="display: none;">
+        <div class="form-group">
+          <label for="serialPortSelect">Serial / COM Port</label>
+          <div class="select-row">
+            <select id="serialPortSelect" class="form-select">
+              <option value="">Loading ports from bridge...</option>
+            </select>
+            <button class="btn-icon" title="Refresh available COM ports" onclick="fetchSerialPorts()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="serialBaudSelect">Baud Rate</label>
+          <select id="serialBaudSelect" class="form-select">
+            <option value="9600" selected>9600 bps (Standard XP-Q600 default)</option>
+            <option value="19200">19200 bps</option>
+            <option value="38400">38400 bps</option>
+            <option value="57600">57600 bps</option>
+            <option value="115200">115200 bps (High Speed USB/BT)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-secondary" style="margin-bottom: 12px;" onclick="testSerialBridge()">
+          ⚡ Ping Bridge & Test Connection
+        </button>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 14px 0;" />
+
+      <!-- 1-CLICK HARDWARE DIAGNOSTICS TEST BENCH -->
+      <div class="panel-header" style="margin-bottom: 6px;">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          1-Click Diagnostic Tests
+        </h2>
+      </div>
+
+      <p style="font-size: 0.72rem; color: var(--text-dim); margin-bottom: 6px;">
+        Use these quick buttons to test if the printer motor, text, and QR engines respond:
+      </p>
+
+      <div class="test-bench-grid">
+        <button class="btn-test" onclick="runQuickTest('feed')" title="Send 3 Line Feeds (0x0A 0x0A 0x0A)">
+          📄 Feed 3 Lines
+        </button>
+        <button class="btn-test" onclick="runQuickTest('text')" title="Send Simple Text Test Line">
+          🔤 Print Test Text
+        </button>
+        <button class="btn-test" onclick="runQuickTest('qr_raster')" title="Send Universal 1-Bit Raster QR Code">
+          🖼 Print Raster QR
+        </button>
+        <button class="btn-test" onclick="runQuickTest('tspl')" title="Send TSPL Label Test Command">
+          🏷 TSPL Label Test
+        </button>
+        <button class="btn-test" onclick="runQuickTest('beep')" title="Send Buzzer/Beep Command (ESC B 2 2)">
+          🔊 Buzzer / Beep
+        </button>
+        <button class="btn-test" onclick="runQuickTest('cut')" title="Send Form Feed / Cut Command">
+          ✂ Form Feed / Cut
+        </button>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 14px 0;" />
+
+      <!-- Hardware & Print Format Settings -->
+      <div class="panel-header" style="margin-bottom: 10px;">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Print Settings
+        </h2>
+      </div>
+
+      <div class="form-group">
+        <label for="printerProtocolSelect">Command Protocol</label>
+        <select id="printerProtocolSelect" class="form-select" onchange="onEditorChanged()">
+          <option value="escpos" selected>ESC/POS (Standard Receipt & Label Printers)</option>
+          <option value="tspl">TSPL (Barcode / Dedicated Label Printers)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="qrModeSelect">QR Code Engine</label>
+        <select id="qrModeSelect" class="form-select" onchange="onEditorChanged()">
+          <option value="raster" selected>🖼 Universal Raster Bitmap (GS v 0 - 100% Compatible)</option>
+          <option value="native">⚡ Native ESC/POS QR (GS ( k - Epson Standard)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="mediaTypeSelect">Media Type</label>
+        <select id="mediaTypeSelect" class="form-select" onchange="onMediaSettingsChanged()">
+          <option value="continuous">Receipt (Continuous Paper)</option>
+          <option value="gap" selected>Label (Die-cut Gap Media)</option>
+          <option value="blackmark">Label (Black-Mark Media)</option>
+        </select>
+      </div>
+
+      <!-- Label Dimensions Controls -->
+      <div id="labelDimensionsGroup" class="form-group">
+        <label for="labelPresetSelect">Label Size Preset</label>
+        <select id="labelPresetSelect" class="form-select" onchange="onLabelPresetChanged()">
+          <option value="50x50" selected>50mm × 50mm (Square Label - 400×400 dots)</option>
+          <option value="50x30">50mm × 30mm (Compact Label)</option>
+          <option value="40x30">40mm × 30mm (Small Price Tag)</option>
+          <option value="76x50">76mm × 50mm (3" × 2" Shipping Label)</option>
+          <option value="80x0">80mm Continuous (Full 3-inch Receipt)</option>
+          <option value="58x0">58mm Continuous (2-inch Receipt)</option>
+          <option value="custom">⚙ Custom Dimensions (mm)...</option>
+        </select>
+      </div>
+
+      <div id="customDimensionsRow" class="form-group" style="display: flex; gap: 8px;">
+        <div style="flex: 1;">
+          <label for="labelWidthInput" style="font-size: 0.7rem;">Width (mm)</label>
+          <input id="labelWidthInput" type="number" class="form-input" value="50" min="20" max="80" oninput="onCustomDimensionsChanged()" />
+        </div>
+        <div style="flex: 1;">
+          <label for="labelHeightInput" style="font-size: 0.7rem;">Height (mm)</label>
+          <input id="labelHeightInput" type="number" class="form-input" value="50" min="15" max="200" oninput="onCustomDimensionsChanged()" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="paperWidthSelect">Print Head Width</label>
+        <select id="paperWidthSelect" class="form-select" onchange="onMediaSettingsChanged()">
+          <option value="48" selected>3-Inch / 80mm Head (48 Columns - XP-Q600)</option>
+          <option value="32">2-Inch / 58mm Head (32 Columns)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="cutModeSelect">Cut / Feed Action</label>
+        <select id="cutModeSelect" class="form-select">
+          <option value="none" selected>Form Feed to Gap Only (Label Default)</option>
+          <option value="full">Full Cut (GS V 0x00)</option>
+          <option value="partial">Partial Cut (GS V 0x01)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="chunkSizeInput">BLE Chunk Size (bytes) / Delay (ms)</label>
+        <div class="select-row">
+          <input id="chunkSizeInput" type="number" class="form-input" value="20" min="16" max="128" title="BLE MTU payload chunk size" />
+          <input id="chunkDelayInput" type="number" class="form-input" value="25" min="5" max="200" title="Inter-chunk delay in ms" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 2: XML Editor & File Upload -->
+    <section class="card-panel">
+      <div class="panel-header">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          XML Source & Editor
+        </h2>
+      </div>
+
+      <!-- Quick Templates Toolbar -->
+      <div class="editor-toolbar">
+        <div class="quick-samples">
+          <span style="font-size: 0.75rem; color: var(--text-dim); margin-right: 4px;">Samples:</span>
+          <button class="chip-btn" style="color: var(--accent-cyan); font-weight: 700; border-color: var(--accent-cyan);" onclick="loadSample('label50x50')">🏷 50×50mm Label</button>
+          <button class="chip-btn" onclick="loadSample('receipt')">☕ Sales Receipt</button>
+          <button class="chip-btn" onclick="loadSample('shipping')">📦 Shipping Label</button>
+          <button class="chip-btn" onclick="loadSample('product')">🏷 Price Tag</button>
+          <button class="chip-btn" onclick="loadSample('generic')">📄 Generic XML</button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <label style="font-size: 0.75rem; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" id="chkGenericMode" onchange="onEditorChanged()" /> Generic Text Extractor
+          </label>
+        </div>
+      </div>
+
+      <!-- Drag & Drop Zone -->
+      <div id="dropzone" class="dropzone" onclick="document.getElementById('xmlFileInput').click()">
+        <input type="file" id="xmlFileInput" accept=".xml,text/xml" style="display: none;" onchange="handleFileUpload(event)" />
+        <p>Drop <span>.xml</span> file here or <span>browse</span></p>
+      </div>
+
+      <!-- Live XML Textarea -->
+      <div class="editor-container">
+        <textarea id="xmlEditor" class="xml-textarea" spellcheck="false" placeholder="Paste or edit XML code here..." oninput="onEditorChanged()"></textarea>
+      </div>
+
+      <!-- Action Button & Progress Bar -->
+      <div class="editor-footer">
+        <button id="btnPrint" class="btn btn-emerald print-cta-btn" onclick="executePrintJob()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          SEND TO THERMAL PRINTER
+        </button>
+
+        <div id="progressBarContainer" class="progress-bar-container">
+          <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 3: Live Thermal Preview & ESC/POS Hex Inspector -->
+    <section class="card-panel preview-panel">
+      <!-- Tab switcher for Preview vs Inspector -->
+      <div class="tab-switcher">
+        <button id="tabPreview" class="tab-btn active" onclick="switchPreviewTab('preview')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          Thermal Preview
+        </button>
+        <button id="tabHex" class="tab-btn" onclick="switchPreviewTab('hex')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+          ESC/POS Inspector
+        </button>
+      </div>
+
+      <!-- PREVIEW TAB -->
+      <div id="previewTabContent" class="thermal-paper-scroll">
+        <div id="thermalPaper" class="thermal-receipt">
+          <div id="previewContent">
+            <!-- Dynamically populated from parsed XML -->
+          </div>
+        </div>
+      </div>
+
+      <!-- HEX / COMMAND INSPECTOR TAB -->
+      <div id="hexTabContent" class="hex-inspector-container" style="display: none;">
+        <div class="inspector-stats">
+          <div class="stat-pill">
+            <div id="statTotalBytes" class="num">0</div>
+            <div class="lbl">Total Bytes</div>
+          </div>
+          <div class="stat-pill">
+            <div id="statTotalChunks" class="num">0</div>
+            <div class="lbl">BLE Chunks</div>
+          </div>
+          <div class="stat-pill">
+            <div id="statCommandsCount" class="num">0</div>
+            <div class="lbl">Commands</div>
+          </div>
+        </div>
+
+        <div class="command-table-wrap">
+          <table class="command-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">Offset</th>
+                <th style="width: 110px;">Hex</th>
+                <th>ESC/POS Command</th>
+              </tr>
+            </thead>
+            <tbody id="commandTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Direct Raw Hex Tool -->
+        <div class="raw-tester-box">
+          <label>Direct Raw Hex Command Test</label>
+          <div class="select-row">
+            <input id="rawHexInput" type="text" class="form-input" placeholder="e.g. 1B 40 1D 56 00 (Init & Cut)" />
+            <button class="btn btn-secondary" style="width: 100px;" onclick="sendCustomHex()">Send Hex</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Terminal / Activity Log Console -->
+  <footer class="log-console-panel">
+    <div class="console-header">
+      <h3>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px;">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+        Activity &amp; Diagnostics Log
+      </h3>
+      <div>
+        <button class="chip-btn" onclick="clearLogs()">Clear Logs</button>
+      </div>
+    </div>
+    <div id="consoleOutput" class="console-output">
+      <!-- Real-time logs appear here -->
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="qr-canvas.js"></script>
+  <script src="xml-parser.js"></script>
+  <script src="escpos-builder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
