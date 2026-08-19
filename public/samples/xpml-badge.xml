@@ -1,0 +1,11 @@
+<xpml>
+SIZE 50 mm, 30 mm
+GAP 2 mm, 0 mm
+DIRECTION 1
+CLS
+TEXT 20,10,"3",0,1,1,"EVENT XPLORA"
+TEXT 20,50,"2",0,1,1,"Jane Doe"
+TEXT 20,80,"2",0,1,1,"Acme Corp"
+QRCODE 20,110,M,4,A,0,"Jane Doe|jane@example.com|+15551234567"
+PRINT 1,1
+</xpml>

@@ -491,6 +491,40 @@
     }
 
     /**
+     * Compile raw TSPL/XPML script directly to bytes (passthrough — no AST transformation).
+     * Normalizes line endings to \r\n as required by TSPL printers.
+     * @param {string} rawTSPL - Raw TSPL command string from <xpml> block
+     */
+    compileRawTSPL(rawTSPL) {
+      this.reset();
+
+      // Normalize line endings to \r\n (TSPL requirement)
+      let normalized = rawTSPL.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      // Ensure each line ends with \r\n
+      const lines = normalized.split('\n').filter(l => l.trim().length > 0);
+      const tspl = lines.join('\r\n') + '\r\n';
+
+      const bytes = this.encoder.encode(tspl);
+      this.addBytes(bytes, `Raw XPML/TSPL Passthrough (${bytes.length} bytes)`);
+
+      // Also annotate individual TSPL commands for hex inspector
+      let offset = 0;
+      for (const line of lines) {
+        const lineBytes = this.encoder.encode(line + '\r\n');
+        const hexStr = Array.from(lineBytes).slice(0, 16).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+        this.annotations.push({
+          offset: offset,
+          length: lineBytes.length,
+          hex: hexStr + (lineBytes.length > 16 ? ' …' : ''),
+          description: `TSPL: ${line}`
+        });
+        offset += lineBytes.length;
+      }
+
+      return this;
+    }
+
+    /**
      * Get compiled binary buffer as Uint8Array
      * @returns {Uint8Array}
      */

@@ -800,3 +800,287 @@ body {
   font-size: 0.72rem;
 }
 
+/* ========================================================
+   STUDIO MODE TAB SWITCHER (XML vs XPML)
+   ======================================================== */
+.studio-panel {
+  position: relative;
+}
+
+.studio-mode-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #080c14;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  margin-bottom: 14px;
+}
+
+.studio-tab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.studio-tab-btn:hover {
+  background: var(--bg-card-hover);
+  color: #fff;
+}
+
+.studio-tab-btn.active {
+  background: var(--bg-card);
+  color: #fff;
+  border-color: var(--border-color);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.studio-tab-btn#studioTabXpml.active {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(18, 24, 36, 0.95));
+}
+
+.mode-badge {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mode-badge.escpos {
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.mode-badge.self-size {
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  animation: pulse-amber 2.5s infinite;
+}
+
+@keyframes pulse-amber {
+  0%, 100% { box-shadow: 0 0 0 rgba(245, 158, 11, 0); }
+  50% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.35); }
+}
+
+/* ========================================================
+   XPML SPEC & METADATA BAR
+   ======================================================== */
+.xpml-spec-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #080d17;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+}
+
+.spec-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.spec-icon {
+  font-size: 0.85rem;
+}
+
+.spec-label {
+  color: var(--text-dim);
+}
+
+.spec-item strong {
+  color: var(--accent-amber);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.spec-dots {
+  color: var(--text-dim);
+  font-size: 0.68rem;
+}
+
+.objects-spec {
+  color: var(--accent-cyan);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* XPML Info Banner */
+.xpml-info-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.74rem;
+  color: #fed7aa;
+}
+
+.xpml-info-banner .info-icon {
+  font-size: 1.1rem;
+  color: var(--accent-amber);
+}
+
+.chip-amber {
+  border-color: rgba(245, 158, 11, 0.35);
+  color: var(--accent-amber);
+}
+
+.chip-amber:hover {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: var(--accent-amber);
+  color: #fff;
+}
+
+/* Button Amber CTA */
+.btn-amber {
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: #111827;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+}
+
+.btn-amber:hover {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+  transform: translateY(-1px);
+  color: #000;
+}
+
+.xpml-progress-fill {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+/* ========================================================
+   2D DIE-CUT TSPL / XPML LABEL PREVIEW CANVAS
+   ======================================================== */
+.tspl-label-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.label-ruler-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  background: #080d17;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+.label-ruler-header strong {
+  color: var(--accent-amber);
+}
+
+.tspl-label-canvas {
+  position: relative;
+  background: #ffffff;
+  color: #000000;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(226, 232, 240, 0.8);
+  overflow: hidden;
+  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
+  user-select: text;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
+}
+
+/* 2D Positioned TSPL Elements */
+.tspl-elem {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.tspl-reverse {
+  background: #000000;
+  z-index: 1;
+}
+
+.tspl-bar {
+  background: #000000;
+  z-index: 2;
+}
+
+.tspl-box {
+  border-style: solid;
+  border-color: #000000;
+  z-index: 2;
+}
+
+.tspl-text {
+  z-index: 3;
+  line-height: 1;
+  white-space: pre;
+  color: #000000;
+  display: flex;
+  align-items: flex-start;
+}
+
+.tspl-text.on-reverse {
+  color: #ffffff;
+}
+
+.tspl-qr-wrap {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tspl-qr-canvas {
+  background: #ffffff;
+  image-rendering: pixelated;
+}
+
+.tspl-barcode-wrap {
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tspl-barcode-bars {
+  font-family: 'Libre Barcode 128', 'Courier New', monospace;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.tspl-barcode-text {
+  font-size: 9px;
+  font-weight: bold;
+  margin-top: 1px;
+}
+
+

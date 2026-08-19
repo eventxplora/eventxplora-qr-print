@@ -1,0 +1,19 @@
+<xpml>
+SIZE 76 mm, 50 mm
+GAP 2 mm, 0 mm
+DIRECTION 1
+CLS
+REVERSE 6,6,388,38
+TEXT 20,60,"4",0,1,1,"Jane Doe"
+TEXT 20,100,"2",0,1,1,"Acme Corp"
+BAR 240,54,2,170
+QRCODE 252,58,M,4,A,0,"BEGIN:VCARD
+VERSION:3.0
+FN:Jane Doe
+ORG:Acme Corp
+EMAIL:jane@example.com
+TEL:+15551234567
+END:VCARD"
+TEXT 260,180,"1",0,1,1,"Event Xplora"
+PRINT 1,1
+</xpml>

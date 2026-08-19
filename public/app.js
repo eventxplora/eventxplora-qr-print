@@ -3,9 +3,10 @@
  * Comprehensive support for Web Bluetooth (BLE), Direct Web Serial, Direct WebUSB, and Serial Bridge.
  */
 
-// Global State
+/// Global State
 const state = {
   currentPath: 'A', // 'A' (Web BLE) | 'B' (Direct Web Serial) | 'C' (Direct WebUSB) | 'D' (Serial Bridge)
+  activeStudioTab: 'xml', // 'xml' | 'xpml'
 
   // Web Bluetooth (Path A)
   bleDevice: null,
@@ -43,12 +44,33 @@ const state = {
 
   // Compiled Data
   currentXml: '',
+  currentXpml: '',
   parsedAst: null,
   compiledBytes: new Uint8Array(0),
   compiledAnnotations: [],
 
   isPrinting: false
 };
+
+const DEFAULT_XPML_SCRIPT = `<xpml>
+SIZE 76 mm, 50 mm
+GAP 2 mm, 0 mm
+DIRECTION 1
+CLS
+REVERSE 6,6,388,38
+TEXT 20,60,"4",0,1,1,"Jane Doe"
+TEXT 20,100,"2",0,1,1,"Acme Corp"
+BAR 240,54,2,170
+QRCODE 252,58,M,4,A,0,"BEGIN:VCARD
+VERSION:3.0
+FN:Jane Doe
+ORG:Acme Corp
+EMAIL:jane@example.com
+TEL:+15551234567
+END:VCARD"
+TEXT 260,180,"1",0,1,1,"Event Xplora"
+PRINT 1,1
+</xpml>`;
 
 // Known BLE Services common across all thermal printers (Xprinter, POS-58/80, Goojprt, Phomemo, Munbyn, MPT-II, etc.)
 const KNOWN_BLE_SERVICES = [
@@ -100,9 +122,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     await fetchSerialPorts();
   }
 
+  // Initialize XPML editor with default self-sizing vCard template
+  const xpmlTextarea = document.getElementById('xpmlEditor');
+  if (xpmlTextarea) {
+    xpmlTextarea.value = DEFAULT_XPML_SCRIPT;
+  }
+
   setupDragAndDrop();
   loadSample('label50x50');
 });
+
+/**
+ * Studio Mode Switcher ('xml' | 'xpml')
+ */
+function switchStudioTab(tab) {
+  state.activeStudioTab = tab;
+
+  const btnXml = document.getElementById('studioTabXml');
+  const btnXpml = document.getElementById('studioTabXpml');
+  const viewXml = document.getElementById('xmlStudioView');
+  const viewXpml = document.getElementById('xpmlStudioView');
+
+  if (tab === 'xml') {
+    btnXml.classList.add('active');
+    btnXpml.classList.remove('active');
+    viewXml.style.display = 'block';
+    viewXpml.style.display = 'none';
+    log('Switched to XML Template Studio (ESC/POS mode)', 'info');
+    onEditorChanged();
+  } else {
+    btnXpml.classList.add('active');
+    btnXml.classList.remove('active');
+    viewXpml.style.display = 'block';
+    viewXml.style.display = 'none';
+    log('Switched to XPML Label Studio (Self-Sized TSPL mode)', 'info');
+    onXpmlEditorChanged();
+  }
+}
 
 /**
  * Switch Path Tab ('A' | 'B' | 'C' | 'D')
@@ -168,10 +224,15 @@ function switchPreviewTab(tab) {
 }
 
 /**
- * Drag & Drop XML files
+ * Drag & Drop Setup for both XML and XPML dropzones
  */
 function setupDragAndDrop() {
-  const dropzone = document.getElementById('dropzone');
+  setupSingleDropzone('dropzone', readUploadedFile);
+  setupSingleDropzone('xpmlDropzone', readUploadedXpmlFile);
+}
+
+function setupSingleDropzone(id, fileCallback) {
+  const dropzone = document.getElementById(id);
   if (!dropzone) return;
 
   ['dragenter', 'dragover'].forEach(eventName => {
@@ -194,7 +255,7 @@ function setupDragAndDrop() {
     const dt = e.dataTransfer;
     const files = dt.files;
     if (files.length > 0) {
-      readUploadedFile(files[0]);
+      fileCallback(files[0]);
     }
   }, false);
 }
@@ -220,6 +281,27 @@ function readUploadedFile(file) {
   reader.readAsText(file);
 }
 
+function handleXpmlFileUpload(event) {
+  const files = event.target.files;
+  if (files && files.length > 0) {
+    readUploadedXpmlFile(files[0]);
+  }
+}
+
+function readUploadedXpmlFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const content = e.target.result;
+    document.getElementById('xpmlEditor').value = content;
+    log(`Loaded XPML file: ${file.name} (${content.length} chars)`, 'success');
+    onXpmlEditorChanged();
+  };
+  reader.onerror = () => {
+    log(`Failed to read XPML file: ${file.name}`, 'error');
+  };
+  reader.readAsText(file);
+}
+
 /**
  * Load Sample XML templates
  */
@@ -240,10 +322,36 @@ async function loadSample(sampleName) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const xml = await res.text();
     document.getElementById('xmlEditor').value = xml;
-    log(`Loaded template: ${sampleName}`, 'info');
+    log(`Loaded XML template: ${sampleName}`, 'info');
     onEditorChanged();
   } catch (err) {
     log(`Error loading sample ${sampleName}: ${err.message}`, 'error');
+  }
+}
+
+/**
+ * Load XPML Sample Templates
+ */
+async function loadXpmlSample(sampleName) {
+  const sampleMap = {
+    vcard76x50: 'samples/xpml-vcard-76x50.xml',
+    eventPass: 'samples/xpml-event-pass.xml',
+    shipping: 'samples/xpml-shipping.xml',
+    badge50x30: 'samples/xpml-badge.xml'
+  };
+
+  const path = sampleMap[sampleName];
+  if (!path) return;
+
+  try {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const xpml = await res.text();
+    document.getElementById('xpmlEditor').value = xpml;
+    log(`Loaded XPML template: ${sampleName}`, 'info');
+    onXpmlEditorChanged();
+  } catch (err) {
+    log(`Error loading XPML sample ${sampleName}: ${err.message}`, 'error');
   }
 }
 
@@ -313,7 +421,7 @@ function onCustomDimensionsChanged() {
 function onEditorChanged() {
   const xml = document.getElementById('xmlEditor').value;
   state.currentXml = xml;
-  state.genericMode = document.getElementById('chkGenericMode').checked;
+  state.genericMode = document.getElementById('chkGenericMode')?.checked || false;
   state.protocol = document.getElementById('printerProtocolSelect')?.value || 'escpos';
   state.qrMode = document.getElementById('qrModeSelect')?.value || 'raster';
 
@@ -369,6 +477,69 @@ function onEditorChanged() {
   }
 }
 
+/**
+ * Live XPML / Self-Sizing TSPL Change Handler
+ */
+function onXpmlEditorChanged() {
+  const xpmlText = document.getElementById('xpmlEditor').value;
+  state.currentXpml = xpmlText;
+  state.protocol = 'tspl';
+  state.mediaType = 'gap';
+
+  try {
+    const parsed = ThermalXMLParser.parse(xpmlText);
+    state.parsedAst = parsed;
+
+    const widthMm = parsed.widthMm || 76;
+    const heightMm = parsed.heightMm || 50;
+    const gapMm = parsed.gapMm !== undefined ? parsed.gapMm : 2;
+    const direction = parsed.direction !== undefined ? parsed.direction : 1;
+
+    state.labelWidthMm = widthMm;
+    state.labelHeightMm = heightMm;
+
+    // Update Live XPML Spec Pill Bar
+    const specSize = document.getElementById('xpmlSpecSize');
+    const specDots = document.getElementById('xpmlSpecDots');
+    const specGap = document.getElementById('xpmlSpecGap');
+    const specDir = document.getElementById('xpmlSpecDir');
+    const specObjects = document.getElementById('xpmlSpecObjects');
+
+    if (specSize) specSize.textContent = `${widthMm.toFixed(1)} × ${heightMm.toFixed(1)} mm`;
+    if (specDots) specDots.textContent = `(${Math.round(widthMm * 8)} × ${Math.round(heightMm * 8)} dots)`;
+    if (specGap) specGap.textContent = `${gapMm.toFixed(1)} mm`;
+    if (specDir) specDir.textContent = `${direction} (${direction === 0 ? 'Inverted' : 'Normal'})`;
+
+    if (specObjects && parsed.stats) {
+      const parts = [];
+      if (parsed.stats.qrCount > 0) parts.push(`${parsed.stats.qrCount} QR`);
+      if (parsed.stats.textCount > 0) parts.push(`${parsed.stats.textCount} Text`);
+      if (parsed.stats.barCount > 0) parts.push(`${parsed.stats.barCount} Bar`);
+      if (parsed.stats.reverseCount > 0) parts.push(`${parsed.stats.reverseCount} Reverse`);
+      if (parsed.stats.boxCount > 0) parts.push(`${parsed.stats.boxCount} Box`);
+      if (parsed.stats.barcodeCount > 0) parts.push(`${parsed.stats.barcodeCount} Barcode`);
+      specObjects.textContent = parts.length > 0 ? parts.join(' • ') : `${parsed.commands.length} Commands`;
+    }
+
+    // Direct TSPL compile
+    const builder = new ESCPOSBuilder({ protocol: 'tspl' });
+    builder.compileRawTSPL(parsed.rawTSPL || xpmlText);
+
+    state.compiledBytes = builder.getBytes();
+    state.compiledAnnotations = builder.getAnnotations();
+
+    renderVisualPreview(parsed);
+    renderHexInspector(state.compiledBytes, state.compiledAnnotations, builder.getChunks(state.chunkSize));
+
+  } catch (err) {
+    document.getElementById('previewContent').innerHTML = `
+      <div style="color: #ef4444; font-family: sans-serif; font-size: 11px; padding: 10px; background: #fee2e2; border-radius: 4px;">
+        <strong>XPML Parsing Error:</strong><br/>${escapeHtml(err.message)}
+      </div>
+    `;
+  }
+}
+
 function onMediaSettingsChanged() {
   state.mediaType = document.getElementById('mediaTypeSelect').value;
   state.paperWidth = parseInt(document.getElementById('paperWidthSelect').value, 10) || 48;
@@ -400,16 +571,154 @@ function onMediaSettingsChanged() {
     }
   }
 
-  onEditorChanged();
+  if (state.activeStudioTab === 'xpml') {
+    onXpmlEditorChanged();
+  } else {
+    onEditorChanged();
+  }
 }
 
 /**
- * Render Visual Thermal Paper Preview
+ * Render Visual Thermal Paper & 2D TSPL Label Preview
  */
 function renderVisualPreview(parsed) {
   const container = document.getElementById('previewContent');
   container.innerHTML = '';
 
+  const isXpml = parsed.isXPML || state.activeStudioTab === 'xpml';
+
+  // ─── 2D TSPL DIE-CUT LABEL PREVIEW ───
+  if (isXpml) {
+    const widthMm = parsed.widthMm || 76;
+    const heightMm = parsed.heightMm || 50;
+    const dotsW = Math.round(widthMm * 8);
+    const dotsH = Math.round(heightMm * 8);
+
+    // Fit within preview panel (max ~320px width)
+    const maxPreviewWidth = 320;
+    const scale = Math.min(maxPreviewWidth / dotsW, 0.7);
+    const canvasW = Math.round(dotsW * scale);
+    const canvasH = Math.round(dotsH * scale);
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'tspl-label-wrapper';
+
+    const rulerHeader = document.createElement('div');
+    rulerHeader.className = 'label-ruler-header';
+    rulerHeader.innerHTML = `
+      <span>🏷️ <strong>${widthMm.toFixed(1)} × ${heightMm.toFixed(1)} mm</strong> (${dotsW} × ${dotsH} dots)</span>
+      <span>TSPL • Gap: ${parsed.gapMm || 2}mm</span>
+    `;
+    wrapper.appendChild(rulerHeader);
+
+    const canvas = document.createElement('div');
+    canvas.className = 'tspl-label-canvas';
+    canvas.style.width = `${canvasW}px`;
+    canvas.style.height = `${canvasH}px`;
+
+    const commands = parsed.commands || [];
+    const reverseBoxes = commands.filter(c => c.type === 'reverse');
+
+    for (let i = 0; i < commands.length; i++) {
+      const cmd = commands[i];
+
+      if (cmd.type === 'reverse') {
+        const revEl = document.createElement('div');
+        revEl.className = 'tspl-elem tspl-reverse';
+        revEl.style.left = `${Math.round(cmd.x * scale)}px`;
+        revEl.style.top = `${Math.round(cmd.y * scale)}px`;
+        revEl.style.width = `${Math.round(cmd.width * scale)}px`;
+        revEl.style.height = `${Math.round(cmd.height * scale)}px`;
+        canvas.appendChild(revEl);
+
+      } else if (cmd.type === 'box') {
+        const boxEl = document.createElement('div');
+        boxEl.className = 'tspl-elem tspl-box';
+        boxEl.style.left = `${Math.round(cmd.x * scale)}px`;
+        boxEl.style.top = `${Math.round(cmd.y * scale)}px`;
+        boxEl.style.width = `${Math.round(cmd.width * scale)}px`;
+        boxEl.style.height = `${Math.round(cmd.height * scale)}px`;
+        boxEl.style.borderWidth = `${Math.max(1, Math.round((cmd.thickness || 1) * scale))}px`;
+        canvas.appendChild(boxEl);
+
+      } else if (cmd.type === 'bar') {
+        const barEl = document.createElement('div');
+        barEl.className = 'tspl-elem tspl-bar';
+        barEl.style.left = `${Math.round(cmd.x * scale)}px`;
+        barEl.style.top = `${Math.round(cmd.y * scale)}px`;
+        barEl.style.width = `${Math.max(1, Math.round(cmd.width * scale))}px`;
+        barEl.style.height = `${Math.max(1, Math.round(cmd.height * scale))}px`;
+        canvas.appendChild(barEl);
+
+      } else if (cmd.type === 'text') {
+        const textEl = document.createElement('div');
+        const isOverRev = reverseBoxes.some(r =>
+          cmd.x >= r.x && cmd.x <= (r.x + r.width) &&
+          cmd.y >= r.y && cmd.y <= (r.y + r.height + 15)
+        );
+
+        textEl.className = `tspl-elem tspl-text ${isOverRev ? 'on-reverse' : ''}`;
+        textEl.style.left = `${Math.round(cmd.x * scale)}px`;
+        textEl.style.top = `${Math.round(cmd.y * scale)}px`;
+
+        // Calculate proportional font size
+        let baseFontDots = 20;
+        if (cmd.font === '1') baseFontDots = 12;
+        else if (cmd.font === '2') baseFontDots = 18;
+        else if (cmd.font === '3') baseFontDots = 24;
+        else if (cmd.font === '4') baseFontDots = 32;
+        else if (cmd.font === '5') baseFontDots = 48;
+
+        const fontSizePx = Math.max(8, Math.round(baseFontDots * (cmd.yMul || 1) * scale * 0.95));
+        textEl.style.fontSize = `${fontSizePx}px`;
+        textEl.style.fontWeight = cmd.bold || cmd.font >= '3' ? '800' : '600';
+        textEl.textContent = cmd.text || '';
+        canvas.appendChild(textEl);
+
+      } else if (cmd.type === 'qr') {
+        const qrWrap = document.createElement('div');
+        qrWrap.className = 'tspl-elem tspl-qr-wrap';
+        qrWrap.style.left = `${Math.round(cmd.x * scale)}px`;
+        qrWrap.style.top = `${Math.round(cmd.y * scale)}px`;
+
+        // Estimate QR size in dots: cellwidth * moduleCount (~37 modules)
+        const cellWidth = cmd.size || 4;
+        const qrDots = Math.max(80, cellWidth * 37);
+        const qrSizePx = Math.max(48, Math.round(qrDots * scale));
+
+        qrWrap.style.width = `${qrSizePx}px`;
+        qrWrap.style.height = `${qrSizePx}px`;
+
+        const qrCanvas = document.createElement('canvas');
+        qrCanvas.className = 'tspl-qr-canvas';
+        qrWrap.appendChild(qrCanvas);
+        canvas.appendChild(qrWrap);
+
+        setTimeout(() => {
+          QRCanvasRenderer.createQRCodeCanvas(cmd.content, qrCanvas, qrSizePx);
+        }, 0);
+
+      } else if (cmd.type === 'barcode') {
+        const bcWrap = document.createElement('div');
+        bcWrap.className = 'tspl-elem tspl-barcode-wrap';
+        bcWrap.style.left = `${Math.round(cmd.x * scale)}px`;
+        bcWrap.style.top = `${Math.round(cmd.y * scale)}px`;
+
+        const bcHeightPx = Math.round((cmd.height || 60) * scale);
+        bcWrap.innerHTML = `
+          <div class="tspl-barcode-bars" style="font-size: ${Math.max(14, bcHeightPx * 0.75)}px;">|| | |||| | || |||| | |</div>
+          <div class="tspl-barcode-text">${escapeHtml(cmd.content)}</div>
+        `;
+        canvas.appendChild(bcWrap);
+      }
+    }
+
+    wrapper.appendChild(canvas);
+    container.appendChild(wrapper);
+    return;
+  }
+
+  // ─── STANDARD ESC/POS RECEIPT / LABEL PREVIEW ───
   const commands = parsed.commands || [];
 
   for (let i = 0; i < commands.length; i++) {
@@ -1142,6 +1451,48 @@ async function executePrintJob() {
     setTimeout(() => {
       progressContainer.style.display = 'none';
       progressBar.style.width = '0%';
+    }, 1200);
+  }
+}
+
+async function executeXpmlPrintJob() {
+  if (state.isPrinting) {
+    log('A print job is already in progress.', 'warn');
+    return;
+  }
+
+  if (!state.compiledBytes || state.compiledBytes.length === 0) {
+    log('XPML print buffer is empty. Please enter or load valid XPML script.', 'warn');
+    return;
+  }
+
+  const btnPrint = document.getElementById('btnXpmlPrint');
+  const progressContainer = document.getElementById('xpmlProgressBarContainer');
+  const progressBar = document.getElementById('xpmlProgressBarFill');
+
+  state.isPrinting = true;
+  if (btnPrint) btnPrint.disabled = true;
+  if (progressContainer) progressContainer.style.display = 'block';
+  if (progressBar) progressBar.style.width = '0%';
+
+  const totalBytes = state.compiledBytes.length;
+  log(`Starting XPML Direct Print: ${totalBytes} bytes (${state.labelWidthMm}x${state.labelHeightMm}mm) via Path ${state.currentPath}...`, 'info');
+
+  try {
+    await dispatchBytesToActivePath(state.compiledBytes, (progress) => {
+      if (progressBar) progressBar.style.width = `${progress}%`;
+    });
+    log(`✔ Successfully printed XPML label (${totalBytes} bytes)!`, 'success');
+
+  } catch (err) {
+    log(`✖ XPML Print Failed: ${err.message}`, 'error');
+    alert(`XPML Print Failed: ${err.message}`);
+  } finally {
+    state.isPrinting = false;
+    if (btnPrint) btnPrint.disabled = false;
+    setTimeout(() => {
+      if (progressContainer) progressContainer.style.display = 'none';
+      if (progressBar) progressBar.style.width = '0%';
     }, 1200);
   }
 }
