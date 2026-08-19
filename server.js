@@ -17,6 +17,11 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Route for Universal QR / XML / ESC-POS Printing Studio
+app.get('/qrprinting', (req, res) => {
+  res.sendFile(path.resolve(__dirname, 'public', 'qrprinting.html'));
+});
+
 // Health check
 app.get('/api/status', (req, res) => {
   res.json({
@@ -62,7 +67,7 @@ app.post('/api/print', async (req, res) => {
     });
   }
 
-  const { port, baudRate = 9600, rawBytes, hexString } = req.body;
+  const { port, baudRate = 9600, rawBytes, hexString, rawText } = req.body;
 
   if (!port) {
     return res.status(400).json({ error: 'Missing required field: "port" (e.g. "COM3")' });
@@ -74,9 +79,11 @@ app.post('/api/print', async (req, res) => {
   } else if (typeof hexString === 'string') {
     const cleanedHex = hexString.replace(/[^0-9a-fA-F]/g, '');
     bufferToSend = Buffer.from(cleanedHex, 'hex');
+  } else if (typeof rawText === 'string') {
+    bufferToSend = Buffer.from(rawText, 'utf-8');
   } else {
     return res.status(400).json({
-      error: 'Missing print data: provide "rawBytes" (array of numbers) or "hexString".'
+      error: 'Missing print data: provide "rawBytes" (array of numbers), "hexString", or "rawText".'
     });
   }
 

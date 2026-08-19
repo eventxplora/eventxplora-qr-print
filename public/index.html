@@ -3,589 +3,494 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scanlife XP-Q600 Thermal Print Studio</title>
-  <meta name="description" content="Web Bluetooth and Serial Bridge ESC/POS Thermal Printing for Scanlife/Xprinter XP-Q600" />
+  <title>XP-Q600 Thermal Printer - XPML TSCL Print</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #131b2e;
+      --card-border: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--card-border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .nav-link {
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--card-border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--card-bg);
+      transition: all 0.2s;
+    }
+
+    .nav-link:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    /* Bluetooth Section */
+    .bluetooth-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--card-border);
+      padding: 12px 16px;
+      border-radius: 8px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .bt-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .bt-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .bt-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .bt-dot.connecting {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    .btn-bt {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-bt:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-bt.disconnect {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-bt.disconnect:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    /* Text Area Section */
+    .editor-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .xpml-textarea {
+      width: 100%;
+      height: 340px;
+      background: #080c14;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      tab-size: 2;
+    }
+
+    .xpml-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* Print Button */
+    .btn-print {
+      width: 100%;
+      background: var(--success);
+      color: #fff;
+      border: none;
+      padding: 14px 20px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-print:hover {
+      background: var(--success-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-print:disabled {
+      background: #334155;
+      color: #94a3b8;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* Status Message */
+    .status-msg {
+      font-size: 0.85rem;
+      font-family: var(--mono);
+      text-align: center;
+      min-height: 20px;
+      color: var(--text-muted);
+    }
+  </style>
 </head>
 <body>
 
-  <!-- Top Header -->
-  <header class="app-header">
-    <div class="brand-section">
-      <div class="brand-logo">
-        <svg viewBox="0 0 24 24">
-          <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
-        </svg>
+  <div class="container">
+    
+    <!-- Top Header -->
+    <header>
+      <div class="title-group">
+        <h1>🖨️ XP-Q600 Thermal Printer</h1>
+        <p>TSCL / 4Barcode Bluetooth Printing</p>
       </div>
-      <div class="brand-text">
-        <h1>Thermal Print Studio</h1>
-        <p>Scanlife / Xprinter XP-Q600 (3-inch USB + Bluetooth ESC/POS)</p>
+      <a href="/qrprinting" class="nav-link">Universal Print Page &rarr;</a>
+    </header>
+
+    <!-- Main Card -->
+    <div class="card">
+
+      <!-- Bluetooth Connector Bar -->
+      <div class="bluetooth-bar">
+        <div class="bt-status">
+          <span id="btDot" class="bt-dot"></span>
+          <span id="btStatusText">Printer: Disconnected</span>
+        </div>
+        <button id="btnConnect" class="btn-bt" onclick="toggleBluetooth()">
+          Connect Bluetooth
+        </button>
       </div>
+
+      <!-- XPML Input Text Area -->
+      <div class="editor-label">
+        <span>XPML / TSCL File Content</span>
+        <span style="font-size: 0.75rem; color: #64748b;">Paste your code below</span>
+      </div>
+
+      <textarea id="xpmlInput" class="xpml-textarea" spellcheck="false">&lt;xpml&gt;&lt;page quantity='0' pitch='50.0 mm'&gt;&lt;/xpml&gt;SIZE 72 mm, 50 mm
+GAP 3 mm, 0 mm
+SET RIBBON OFF
+DIRECTION 0,0
+REFERENCE 0,0
+OFFSET 0 mm
+SET PEEL OFF
+SET CUTTER OFF
+&lt;xpml&gt;&lt;/page&gt;&lt;/xpml&gt;&lt;xpml&gt;&lt;page quantity='1' pitch='50.0 mm'&gt;&lt;/xpml&gt;SET TEAR ON
+CLS
+QRCODE 107,116,L,4,A,0,M2,S7,"BEGIN:VCARD
+VERSION:3.0
+FN:Bharat Choudhari
+TEL;TYPE=CELL:+919999999999
+EMAIL:Bharat.choudhari@eventxplora.com
+PRODID:{{SCANNER_ID}}
+END:VCARD"
+
+CODEPAGE 1252
+
+TEXT 132,349,"0",0,11,10,"EVENT XPLORA"
+TEXT 38,349,"0",0,11,10,"Event Ticketing Partner"
+
+PRINT 1,1
+&lt;xpml&gt;&lt;/page&gt;&lt;/xpml&gt;&lt;xpml&gt;&lt;end/&gt;&lt;/xpml&gt;</textarea>
+
+      <!-- Print Button -->
+      <button id="btnPrint" class="btn-print" onclick="sendPrint()">
+        🚀 Send Print
+      </button>
+
+      <!-- Status Display -->
+      <div id="statusMsg" class="status-msg">Ready to connect and print.</div>
+
     </div>
 
-    <div class="header-status-pills">
-      <div id="bridgeStatusPill" class="status-pill">
-        <span class="status-dot"></span>
-        <span id="bridgeStatusText">Bridge: Checking...</span>
-      </div>
-      <div id="connectionStatusPill" class="status-pill">
-        <span class="status-dot"></span>
-        <span id="connectionStatusText">Printer: Disconnected</span>
-      </div>
-    </div>
-  </header>
+  </div>
 
-  <!-- Main Dashboard Grid -->
-  <main class="dashboard-grid">
+  <script>
+    // Known BLE Services used by XP-Q600 / 4Barcode printers
+    const BLE_SERVICES = [
+      '0000ffe0-0000-1000-8000-00805f9b34fb', // Standard HM-10 / 4Barcode
+      '0000ff00-0000-1000-8000-00805f9b34fb', // Xprinter
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455', // ISSC
+      '6e400001-b5a3-f393-e0a9-e50e24dcca9e', // Nordic UART
+      '000018f0-0000-1000-8000-00805f9b34fb'  // Standard Print
+    ];
 
-    <!-- Column 1: Connection & Settings -->
-    <section class="card-panel">
-      <div class="panel-header">
-        <h2>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
-          </svg>
-          Printer Connection
-        </h2>
-      </div>
+    let bleDevice = null;
+    let bleCharacteristic = null;
 
-      <!-- 4-Path Tab Switcher -->
-      <div class="tab-switcher four-tabs">
-        <button id="tabPathA" class="tab-btn active" onclick="switchPath('A')" title="Direct Web Bluetooth BLE">
-          ⚡ BLE
-        </button>
-        <button id="tabPathB" class="tab-btn" onclick="switchPath('B')" title="Direct Web Serial (USB & Bluetooth COM)">
-          🔌 Web Serial
-        </button>
-        <button id="tabPathC" class="tab-btn" onclick="switchPath('C')" title="Direct WebUSB">
-          🖨 WebUSB
-        </button>
-        <button id="tabPathD" class="tab-btn" onclick="switchPath('D')" title="Local Node.js Serial Bridge">
-          🌉 Bridge
-        </button>
-      </div>
+    const btDot = document.getElementById('btDot');
+    const btStatusText = document.getElementById('btStatusText');
+    const btnConnect = document.getElementById('btnConnect');
+    const btnPrint = document.getElementById('btnPrint');
+    const xpmlInput = document.getElementById('xpmlInput');
+    const statusMsg = document.getElementById('statusMsg');
 
-      <!-- PATH A CONTROLS (Web Bluetooth) -->
-      <div id="pathAControls">
-        <div class="form-group">
-          <button id="btnScanBLE" class="btn btn-primary" onclick="scanBluetoothPrinter()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            Scan for Bluetooth Printer
-          </button>
-        </div>
+    function setStatus(msg, color) {
+      statusMsg.textContent = msg;
+      if (color) statusMsg.style.color = color;
+      else statusMsg.style.color = 'var(--text-muted)';
+    }
 
-        <div class="form-group">
-          <label for="bleServiceSelect">Target GATT Service</label>
-          <select id="bleServiceSelect" class="form-select" onchange="onBleServiceChanged()">
-            <option value="auto">⚡ Auto-Detect Primary Service</option>
-          </select>
-        </div>
+    async function toggleBluetooth() {
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+        onDisconnected();
+        return;
+      }
 
-        <div id="customServiceGroup" class="form-group" style="display: none;">
-          <label for="customServiceInput">Custom Service UUID</label>
-          <input id="customServiceInput" type="text" class="form-input" placeholder="e.g. 0000ff00-0000-1000-8000-00805f9b34fb" />
-        </div>
+      if (!navigator.bluetooth) {
+        alert('Web Bluetooth is not supported in this browser. Please use Chrome or Edge.');
+        return;
+      }
 
-        <div class="form-group">
-          <label for="bleCharSelect">Write Characteristic</label>
-          <select id="bleCharSelect" class="form-select" onchange="onBleCharChanged()">
-            <option value="auto">⚡ Auto-Detect Writable Characteristic</option>
-          </select>
-        </div>
+      try {
+        btDot.className = 'bt-dot connecting';
+        btStatusText.textContent = 'Scanning Bluetooth...';
+        setStatus('Select your XP-Q600 printer in the popup...');
 
-        <div class="form-group">
-          <label for="bleWriteModeSelect">BLE Write Mode</label>
-          <select id="bleWriteModeSelect" class="form-select">
-            <option value="auto" selected>⚡ Auto-Select (Adaptive)</option>
-            <option value="withResponse">With Response (writeValue / Handshake)</option>
-            <option value="withoutResponse">Without Response (writeValueWithoutResponse - Fast)</option>
-          </select>
-        </div>
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_SERVICES
+        });
 
-        <!-- Connected BLE Device Info -->
-        <div id="bleDeviceInfoBox" class="device-info-box" style="display: none;">
-          <div class="info-row">
-            <span class="info-label">Device:</span>
-            <span id="bleDeviceName" class="info-val">XP-Q600</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Service:</span>
-            <span id="bleActiveService" class="info-val">---</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Characteristic:</span>
-            <span id="bleActiveChar" class="info-val">---</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Write Props:</span>
-            <span id="bleActiveProps" class="info-val">---</span>
-          </div>
-          <button class="btn btn-danger" style="margin-top: 10px; padding: 6px 10px;" onclick="disconnectBluetooth()">
-            Disconnect Printer
-          </button>
-        </div>
-      </div>
+        bleDevice = device;
+        device.addEventListener('gattserverdisconnected', onDisconnected);
 
-      <!-- PATH B CONTROLS (Direct Web Serial API) -->
-      <div id="pathBControls" style="display: none;">
-        <div class="form-group">
-          <button id="btnConnectSerial" class="btn btn-primary" onclick="connectWebSerial()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-              <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-            </svg>
-            Connect Web Serial (USB / COM)
-          </button>
-        </div>
+        btStatusText.textContent = 'Connecting...';
+        const server = await device.gatt.connect();
 
-        <div class="form-group">
-          <label for="webSerialBaudSelect">Serial Baud Rate</label>
-          <select id="webSerialBaudSelect" class="form-select">
-            <option value="9600" selected>9600 bps (Standard XP-Q600 Default)</option>
-            <option value="19200">19200 bps</option>
-            <option value="38400">38400 bps (POS standard)</option>
-            <option value="57600">57600 bps</option>
-            <option value="115200">115200 bps (High-Speed USB/BT)</option>
-          </select>
-        </div>
+        let charFound = null;
 
-        <div id="webSerialInfoBox" class="device-info-box" style="display: none;">
-          <div class="info-row">
-            <span class="info-label">Status:</span>
-            <span id="webSerialStatus" class="info-val" style="color: var(--accent-emerald);">Connected</span>
-          </div>
-          <button class="btn btn-danger" style="margin-top: 10px; padding: 6px 10px;" onclick="disconnectWebSerial()">
-            Close Serial Port
-          </button>
-        </div>
-      </div>
+        // Search primary services
+        for (const sUuid of BLE_SERVICES) {
+          try {
+            const service = await server.getPrimaryService(sUuid);
+            const chars = await service.getCharacteristics();
+            for (const c of chars) {
+              if (c.properties.write || c.properties.writeWithoutResponse) {
+                charFound = c;
+                break;
+              }
+            }
+          } catch (e) {}
+          if (charFound) break;
+        }
 
-      <!-- PATH C CONTROLS (Direct WebUSB API) -->
-      <div id="pathCControls" style="display: none;">
-        <div class="form-group">
-          <button id="btnConnectUSB" class="btn btn-primary" onclick="connectWebUSB()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            Connect Direct WebUSB
-          </button>
-        </div>
+        // Fallback: search all services
+        if (!charFound) {
+          try {
+            const services = await server.getPrimaryServices();
+            for (const s of services) {
+              const chars = await s.getCharacteristics();
+              for (const c of chars) {
+                if (c.properties.write || c.properties.writeWithoutResponse) {
+                  charFound = c;
+                  break;
+                }
+              }
+              if (charFound) break;
+            }
+          } catch (e) {}
+        }
 
-        <div id="webUsbInfoBox" class="device-info-box" style="display: none;">
-          <div class="info-row">
-            <span class="info-label">USB Device:</span>
-            <span id="webUsbName" class="info-val">---</span>
-          </div>
-          <button class="btn btn-danger" style="margin-top: 10px; padding: 6px 10px;" onclick="disconnectWebUSB()">
-            Disconnect USB
-          </button>
-        </div>
-      </div>
+        if (!charFound) {
+          throw new Error('Could not find writable characteristic on this printer.');
+        }
 
-      <!-- PATH D CONTROLS (Serial / COM Bridge Server) -->
-      <div id="pathDControls" style="display: none;">
-        <div class="form-group">
-          <label for="serialPortSelect">Serial / COM Port</label>
-          <div class="select-row">
-            <select id="serialPortSelect" class="form-select">
-              <option value="">Loading ports from bridge...</option>
-            </select>
-            <button class="btn-icon" title="Refresh available COM ports" onclick="fetchSerialPorts()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+        bleCharacteristic = charFound;
+        btDot.className = 'bt-dot connected';
+        btStatusText.textContent = `Connected: ${device.name || 'XP-Q600'}`;
+        btnConnect.textContent = 'Disconnect';
+        btnConnect.className = 'btn-bt disconnect';
+        setStatus(`Connected to ${device.name || 'XP-Q600'}! Ready to print.`, 'var(--success)');
 
-        <div class="form-group">
-          <label for="serialBaudSelect">Baud Rate</label>
-          <select id="serialBaudSelect" class="form-select">
-            <option value="9600" selected>9600 bps (Standard XP-Q600 default)</option>
-            <option value="19200">19200 bps</option>
-            <option value="38400">38400 bps</option>
-            <option value="57600">57600 bps</option>
-            <option value="115200">115200 bps (High Speed USB/BT)</option>
-          </select>
-        </div>
+      } catch (err) {
+        console.error(err);
+        onDisconnected();
+        if (err.name !== 'NotFoundError') {
+          alert('Bluetooth connection failed: ' + err.message);
+          setStatus('Connection error: ' + err.message, 'var(--danger)');
+        } else {
+          setStatus('Bluetooth pairing cancelled.');
+        }
+      }
+    }
 
-        <button class="btn btn-secondary" style="margin-bottom: 12px;" onclick="testSerialBridge()">
-          ⚡ Ping Bridge & Test Connection
-        </button>
-      </div>
+    function onDisconnected() {
+      bleCharacteristic = null;
+      bleDevice = null;
+      btDot.className = 'bt-dot';
+      btStatusText.textContent = 'Printer: Disconnected';
+      btnConnect.textContent = 'Connect Bluetooth';
+      btnConnect.className = 'btn-bt';
+      setStatus('Printer disconnected.');
+    }
 
-      <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 14px 0;" />
+    // Extract clean TSPL lines from XPML wrapper
+    function sanitizeXPML(raw) {
+      const lines = raw.split(/\r?\n/);
+      const clean = [];
+      for (let line of lines) {
+        let l = line.trim();
+        if (!l) continue;
+        if (l.startsWith('<xpml') || l.startsWith('</xpml>') || l.startsWith('<page') || l.startsWith('</page>') || l.startsWith('<end')) {
+          continue;
+        }
+        l = l.replace(/<xpml[^>]*>/gi, '').replace(/<\/xpml>/gi, '')
+             .replace(/<page[^>]*>/gi, '').replace(/<\/page>/gi, '')
+             .replace(/<end[^>]*\/?>/gi, '').trim();
+        if (l) clean.push(l);
+      }
+      return clean.join('\r\n') + '\r\n';
+    }
 
-      <!-- 1-CLICK HARDWARE DIAGNOSTICS TEST BENCH -->
-      <div class="panel-header" style="margin-bottom: 6px;">
-        <h2>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-          </svg>
-          1-Click Diagnostic Tests
-        </h2>
-      </div>
+    async function sendPrint() {
+      if (!bleCharacteristic || !bleDevice || !bleDevice.gatt.connected) {
+        alert('Please connect your Bluetooth printer first.');
+        return;
+      }
 
-      <p style="font-size: 0.72rem; color: var(--text-dim); margin-bottom: 6px;">
-        Use these quick buttons to test if the printer motor, text, and QR engines respond:
-      </p>
+      const inputVal = xpmlInput.value.trim();
+      if (!inputVal) {
+        alert('Please paste XPML code in the text area.');
+        return;
+      }
 
-      <div class="test-bench-grid">
-        <button class="btn-test" onclick="runQuickTest('feed')" title="Send 3 Line Feeds (0x0A 0x0A 0x0A)">
-          📄 Feed 3 Lines
-        </button>
-        <button class="btn-test" onclick="runQuickTest('text')" title="Send Simple Text Test Line">
-          🔤 Print Test Text
-        </button>
-        <button class="btn-test" onclick="runQuickTest('qr_raster')" title="Send Universal 1-Bit Raster QR Code">
-          🖼 Print Raster QR
-        </button>
-        <button class="btn-test" onclick="runQuickTest('tspl')" title="Send TSPL Label Test Command">
-          🏷 TSPL Label Test
-        </button>
-        <button class="btn-test" onclick="runQuickTest('beep')" title="Send Buzzer/Beep Command (ESC B 2 2)">
-          🔊 Buzzer / Beep
-        </button>
-        <button class="btn-test" onclick="runQuickTest('cut')" title="Send Form Feed / Cut Command">
-          ✂ Form Feed / Cut
-        </button>
-      </div>
+      const tsplData = sanitizeXPML(inputVal);
+      const encoder = new TextEncoder();
+      const rawBytes = encoder.encode(tsplData);
 
-      <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 14px 0;" />
+      btnPrint.disabled = true;
+      btnPrint.textContent = '⏳ Printing...';
+      setStatus(`Sending ${rawBytes.length} bytes to printer...`);
 
-      <!-- Hardware & Print Format Settings -->
-      <div class="panel-header" style="margin-bottom: 10px;">
-        <h2>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          Print Settings
-        </h2>
-      </div>
-
-      <div class="form-group">
-        <label for="printerProtocolSelect">Command Protocol</label>
-        <select id="printerProtocolSelect" class="form-select" onchange="onEditorChanged()">
-          <option value="escpos" selected>ESC/POS (Standard Receipt & Label Printers)</option>
-          <option value="tspl">TSPL (Barcode / Dedicated Label Printers)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="qrModeSelect">QR Code Engine</label>
-        <select id="qrModeSelect" class="form-select" onchange="onEditorChanged()">
-          <option value="raster" selected>🖼 Universal Raster Bitmap (GS v 0 - 100% Compatible)</option>
-          <option value="native">⚡ Native ESC/POS QR (GS ( k - Epson Standard)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="mediaTypeSelect">Media Type</label>
-        <select id="mediaTypeSelect" class="form-select" onchange="onMediaSettingsChanged()">
-          <option value="continuous">Receipt (Continuous Paper)</option>
-          <option value="gap" selected>Label (Die-cut Gap Media)</option>
-          <option value="blackmark">Label (Black-Mark Media)</option>
-        </select>
-      </div>
-
-      <!-- Label Dimensions Controls -->
-      <div id="labelDimensionsGroup" class="form-group">
-        <label for="labelPresetSelect">Label Size Preset</label>
-        <select id="labelPresetSelect" class="form-select" onchange="onLabelPresetChanged()">
-          <option value="50x50" selected>50mm × 50mm (Square Label - 400×400 dots)</option>
-          <option value="50x30">50mm × 30mm (Compact Label)</option>
-          <option value="40x30">40mm × 30mm (Small Price Tag)</option>
-          <option value="76x50">76mm × 50mm (3" × 2" Shipping Label)</option>
-          <option value="80x0">80mm Continuous (Full 3-inch Receipt)</option>
-          <option value="58x0">58mm Continuous (2-inch Receipt)</option>
-          <option value="custom">⚙ Custom Dimensions (mm)...</option>
-        </select>
-      </div>
-
-      <div id="customDimensionsRow" class="form-group" style="display: flex; gap: 8px;">
-        <div style="flex: 1;">
-          <label for="labelWidthInput" style="font-size: 0.7rem;">Width (mm)</label>
-          <input id="labelWidthInput" type="number" class="form-input" value="50" min="20" max="80" oninput="onCustomDimensionsChanged()" />
-        </div>
-        <div style="flex: 1;">
-          <label for="labelHeightInput" style="font-size: 0.7rem;">Height (mm)</label>
-          <input id="labelHeightInput" type="number" class="form-input" value="50" min="15" max="200" oninput="onCustomDimensionsChanged()" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="paperWidthSelect">Print Head Width</label>
-        <select id="paperWidthSelect" class="form-select" onchange="onMediaSettingsChanged()">
-          <option value="48" selected>3-Inch / 80mm Head (48 Columns - XP-Q600)</option>
-          <option value="32">2-Inch / 58mm Head (32 Columns)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="cutModeSelect">Cut / Feed Action</label>
-        <select id="cutModeSelect" class="form-select">
-          <option value="none" selected>Form Feed to Gap Only (Label Default)</option>
-          <option value="full">Full Cut (GS V 0x00)</option>
-          <option value="partial">Partial Cut (GS V 0x01)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="chunkSizeInput">BLE Chunk Size (bytes) / Delay (ms)</label>
-        <div class="select-row">
-          <input id="chunkSizeInput" type="number" class="form-input" value="20" min="16" max="128" title="BLE MTU payload chunk size" />
-          <input id="chunkDelayInput" type="number" class="form-input" value="25" min="5" max="200" title="Inter-chunk delay in ms" />
-        </div>
-      </div>
-    </section>
-
-    <!-- Column 2: XML & XPML Studio Tabs -->
-    <section class="card-panel studio-panel">
-      <!-- Studio Mode Tab Switcher: XML vs XPML -->
-      <div class="studio-mode-switcher">
-        <button id="studioTabXml" class="studio-tab-btn active" onclick="switchStudioTab('xml')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="16 18 22 12 16 6"></polyline>
-            <polyline points="8 6 2 12 8 18"></polyline>
-          </svg>
-          XML Templates
-          <span class="mode-badge escpos">ESC/POS</span>
-        </button>
-        <button id="studioTabXpml" class="studio-tab-btn" onclick="switchStudioTab('xpml')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-          </svg>
-          XPML Label Print
-          <span class="mode-badge self-size">⚡ Self-Sized TSPL</span>
-        </button>
-      </div>
-
-      <!-- TAB 1: XML STUDIO VIEW (ESC/POS) -->
-      <div id="xmlStudioView" class="studio-view active">
-        <!-- Quick Templates Toolbar -->
-        <div class="editor-toolbar">
-          <div class="quick-samples">
-            <span style="font-size: 0.75rem; color: var(--text-dim); margin-right: 4px;">Samples:</span>
-            <button class="chip-btn" style="color: var(--accent-cyan); font-weight: 700; border-color: var(--accent-cyan);" onclick="loadSample('label50x50')">🏷 50×50mm Label</button>
-            <button class="chip-btn" onclick="loadSample('receipt')">☕ Sales Receipt</button>
-            <button class="chip-btn" onclick="loadSample('shipping')">📦 Shipping Label</button>
-            <button class="chip-btn" onclick="loadSample('product')">🏷 Price Tag</button>
-            <button class="chip-btn" onclick="loadSample('generic')">📄 Generic XML</button>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <label style="font-size: 0.75rem; color: var(--text-muted); cursor: pointer;">
-              <input type="checkbox" id="chkGenericMode" onchange="onEditorChanged()" /> Generic Text Extractor
-            </label>
-          </div>
-        </div>
-
-        <!-- XML Drag & Drop Zone -->
-        <div id="dropzone" class="dropzone" onclick="document.getElementById('xmlFileInput').click()">
-          <input type="file" id="xmlFileInput" accept=".xml,text/xml" style="display: none;" onchange="handleFileUpload(event)" />
-          <p>Drop <span>.xml</span> file here or <span>browse</span></p>
-        </div>
-
-        <!-- Live XML Textarea -->
-        <div class="editor-container">
-          <textarea id="xmlEditor" class="xml-textarea" spellcheck="false" placeholder="Paste or edit XML code here..." oninput="onEditorChanged()"></textarea>
-        </div>
-
-        <!-- Action Button & Progress Bar -->
-        <div class="editor-footer">
-          <button id="btnPrint" class="btn btn-emerald print-cta-btn" onclick="executePrintJob()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="6 9 6 2 18 2 18 9"></polyline>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-              <rect x="6" y="14" width="12" height="8"></rect>
-            </svg>
-            PRINT XML DOCUMENT (ESC/POS)
-          </button>
-
-          <div id="progressBarContainer" class="progress-bar-container">
-            <div id="progressBarFill" class="progress-bar-fill"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: XPML STUDIO VIEW (SELF-SIZING TSPL) -->
-      <div id="xpmlStudioView" class="studio-view" style="display: none;">
-        <!-- Live XPML Spec / Metadata Pill Bar -->
-        <div class="xpml-spec-bar">
-          <div class="spec-item size-spec" title="Extracted from SIZE directive">
-            <span class="spec-icon">📏</span>
-            <span class="spec-label">Size:</span>
-            <strong id="xpmlSpecSize">76.0 × 50.0 mm</strong>
-            <span id="xpmlSpecDots" class="spec-dots">(608 × 400 dots)</span>
-          </div>
-          <div class="spec-item gap-spec" title="Extracted from GAP directive">
-            <span class="spec-icon">📐</span>
-            <span class="spec-label">Gap:</span>
-            <strong id="xpmlSpecGap">2.0 mm</strong>
-          </div>
-          <div class="spec-item dir-spec" title="Extracted from DIRECTION directive">
-            <span class="spec-icon">🧭</span>
-            <span class="spec-label">Direction:</span>
-            <strong id="xpmlSpecDir">1 (Normal)</strong>
-          </div>
-          <div class="spec-item objects-spec" title="Detected TSPL objects">
-            <span class="spec-icon">🧩</span>
-            <span id="xpmlSpecObjects">1 QR (vCard) • 3 Texts • 1 Bar • 1 Reverse</span>
-          </div>
-        </div>
-
-        <!-- Informational Banner: Self-Sized Notice -->
-        <div class="xpml-info-banner">
-          <div class="info-icon">⚡</div>
-          <div class="info-text">
-            <strong>Self-Sizing Script Active:</strong> Label dimensions, gap, and coordinate layout are embedded directly in the XPML script. Sizing settings are automatically synchronized.
-          </div>
-        </div>
-
-        <!-- Quick XPML Samples Toolbar -->
-        <div class="editor-toolbar">
-          <div class="quick-samples">
-            <span style="font-size: 0.75rem; color: var(--accent-amber); font-weight: 700; margin-right: 4px;">XPML Templates:</span>
-            <button class="chip-btn chip-amber" onclick="loadXpmlSample('vcard76x50')">👤 Jane Doe vCard (76×50mm)</button>
-            <button class="chip-btn chip-amber" onclick="loadXpmlSample('eventPass')">🎫 Event Delegate Pass (76×50mm)</button>
-            <button class="chip-btn chip-amber" onclick="loadXpmlSample('shipping')">📦 Logistics &amp; Barcode (76×50mm)</button>
-            <button class="chip-btn chip-amber" onclick="loadXpmlSample('badge50x30')">🏷️ Price &amp; Asset (50×30mm)</button>
-          </div>
-        </div>
-
-        <!-- XPML Drag & Drop Zone -->
-        <div id="xpmlDropzone" class="dropzone xpml-dropzone" onclick="document.getElementById('xpmlFileInput').click()">
-          <input type="file" id="xpmlFileInput" accept=".xpml,.xml,.tspl,.prn,.txt,text/*" style="display: none;" onchange="handleXpmlFileUpload(event)" />
-          <p>Drop <span>.xpml</span> or <span>.tspl</span> file here or <span>browse</span></p>
-        </div>
-
-        <!-- Live XPML Textarea -->
-        <div class="editor-container">
-          <textarea id="xpmlEditor" class="xml-textarea xpml-textarea" spellcheck="false" placeholder="Paste or write XPML / TSPL script here..." oninput="onXpmlEditorChanged()"></textarea>
-        </div>
-
-        <!-- Action Button & Progress Bar -->
-        <div class="editor-footer">
-          <button id="btnXpmlPrint" class="btn btn-amber print-cta-btn" onclick="executeXpmlPrintJob()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            PRINT XPML LABEL SCRIPT (DIRECT TSPL)
-          </button>
-
-          <div id="xpmlProgressBarContainer" class="progress-bar-container">
-            <div id="xpmlProgressBarFill" class="progress-bar-fill xpml-progress-fill"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Column 3: Live Thermal Preview & ESC/POS / TSPL Hex Inspector -->
-    <section class="card-panel preview-panel">
-      <!-- Tab switcher for Preview vs Inspector -->
-      <div class="tab-switcher">
-        <button id="tabPreview" class="tab-btn active" onclick="switchPreviewTab('preview')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-          Thermal Preview
-        </button>
-        <button id="tabHex" class="tab-btn" onclick="switchPreviewTab('hex')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="4 17 10 11 4 5"></polyline>
-            <line x1="12" y1="19" x2="20" y2="19"></line>
-          </svg>
-          ESC/POS Inspector
-        </button>
-      </div>
-
-      <!-- PREVIEW TAB -->
-      <div id="previewTabContent" class="thermal-paper-scroll">
-        <div id="thermalPaper" class="thermal-receipt">
-          <div id="previewContent">
-            <!-- Dynamically populated from parsed XML -->
-          </div>
-        </div>
-      </div>
-
-      <!-- HEX / COMMAND INSPECTOR TAB -->
-      <div id="hexTabContent" class="hex-inspector-container" style="display: none;">
-        <div class="inspector-stats">
-          <div class="stat-pill">
-            <div id="statTotalBytes" class="num">0</div>
-            <div class="lbl">Total Bytes</div>
-          </div>
-          <div class="stat-pill">
-            <div id="statTotalChunks" class="num">0</div>
-            <div class="lbl">BLE Chunks</div>
-          </div>
-          <div class="stat-pill">
-            <div id="statCommandsCount" class="num">0</div>
-            <div class="lbl">Commands</div>
-          </div>
-        </div>
-
-        <div class="command-table-wrap">
-          <table class="command-table">
-            <thead>
-              <tr>
-                <th style="width: 50px;">Offset</th>
-                <th style="width: 110px;">Hex</th>
-                <th>ESC/POS Command</th>
-              </tr>
-            </thead>
-            <tbody id="commandTableBody">
-              <!-- Populated dynamically -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Direct Raw Hex Tool -->
-        <div class="raw-tester-box">
-          <label>Direct Raw Hex Command Test</label>
-          <div class="select-row">
-            <input id="rawHexInput" type="text" class="form-input" placeholder="e.g. 1B 40 1D 56 00 (Init & Cut)" />
-            <button class="btn btn-secondary" style="width: 100px;" onclick="sendCustomHex()">Send Hex</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Bottom Terminal / Activity Log Console -->
-  <footer class="log-console-panel">
-    <div class="console-header">
-      <h3>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px;">
-          <polyline points="4 17 10 11 4 5"></polyline>
-          <line x1="12" y1="19" x2="20" y2="19"></line>
-        </svg>
-        Activity &amp; Diagnostics Log
-      </h3>
-      <div>
-        <button class="chip-btn" onclick="clearLogs()">Clear Logs</button>
-      </div>
-    </div>
-    <div id="consoleOutput" class="console-output">
-      <!-- Real-time logs appear here -->
-    </div>
-  </footer>
-
-  <!-- Scripts -->
-  <script src="qr-canvas.js"></script>
-  <script src="xml-parser.js"></script>
-  <script src="escpos-builder.js"></script>
-  <script src="app.js"></script>
+      try {
+        const chunkSize = 20;
+        let offset = 0;
+        while (offset < rawBytes.length) {
+          const chunk = rawBytes.slice(offset, offset + chunkSize);
+          if (bleCharacteristic.properties.writeWithoutResponse) {
+            await bleCharacteristic.writeValueWithoutResponse(chunk);
+          } else {
+            await bleCharacteristic.writeValue(chunk);
+          }
+          offset += chunk.length;
+          await new Promise(r => setTimeout(r, 20)); // Pacing delay
+        }
+        setStatus(`✔ Print job sent successfully (${rawBytes.length} bytes)!`, 'var(--success)');
+      } catch (err) {
+        console.error(err);
+        alert('Print error: ' + err.message);
+        setStatus('Print failed: ' + err.message, 'var(--danger)');
+      } finally {
+        btnPrint.disabled = false;
+        btnPrint.textContent = '🚀 Send Print';
+      }
+    }
+  </script>
 </body>
 </html>
