@@ -22,6 +22,11 @@ app.get('/qrprinting', (req, res) => {
   res.sendFile(path.resolve(__dirname, 'public', 'qrprinting.html'));
 });
 
+// Route for Custom QR Badge Printing (smart form + auto name adjustment)
+app.get('/custom-print', (req, res) => {
+  res.sendFile(path.resolve(__dirname, 'public', 'custom-print.html'));
+});
+
 // Health check
 app.get('/api/status', (req, res) => {
   res.json({

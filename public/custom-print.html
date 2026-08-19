@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom QR Badge Printing — EventXplora</title>
+  <meta name="description"
+    content="Smart QR badge label printing with auto name adjustment, live preview, and direct Bluetooth printing for 72x50mm thermal labels." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════════
+       DESIGN TOKENS
+    ═══════════════════════════════════════════════ */
+    :root {
+      --bg: #08091a;
+      --surface: #0e1128;
+      --card: #121730;
+      --card-border: #1e2640;
+      --input-bg: #0a0c1e;
+      --text: #e8eaf6;
+      --text-muted: #8892b0;
+      --text-dim: #4a5480;
+      --accent: #6c63ff;
+      --accent-glow: rgba(108, 99, 255, 0.35);
+      --accent-hover: #7c74ff;
+      --success: #00d9a3;
+      --success-glow: rgba(0, 217, 163, 0.3);
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --font: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --radius-sm: 6px;
+      --radius: 12px;
+      --radius-lg: 18px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(108, 99, 255, 0.12) 0%, transparent 70%);
+    }
+
+    /* ═══════ HEADER ═══════ */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(14, 17, 40, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border: 1px solid var(--card-border);
+      padding: 5px 12px;
+      border-radius: 20px;
+      background: var(--card);
+      transition: all 0.2s;
+    }
+
+    .nav-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .bt-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    .bt-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: all 0.3s;
+    }
+
+    .bt-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .bt-dot.connecting {
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    /* ═══════ LAYOUT ═══════ */
+    .workspace {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      padding: 24px 28px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ═══════ CARDS ═══════ */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .card-header-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .card-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-header p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* ═══════ FORM ═══════ */
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .label-badge {
+      font-size: 0.65rem;
+      background: rgba(108, 99, 255, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(108, 99, 255, 0.3);
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+
+    .label-badge.optional {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text-dim);
+      border-color: var(--card-border);
+    }
+
+    .form-input {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-family: var(--font);
+      font-size: 0.88rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .form-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .form-input.has-value {
+      border-color: rgba(108, 99, 255, 0.4);
+    }
+
+    /* Name preview badge */
+    .name-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(108, 99, 255, 0.08);
+      border: 1px solid rgba(108, 99, 255, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      min-height: 36px;
+      font-size: 0.82rem;
+      gap: 10px;
+    }
+
+    .name-preview-label {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .name-preview-value {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--success);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .name-preview-value.full {
+      color: var(--success);
+    }
+
+    .name-preview-value.short {
+      color: var(--warn);
+    }
+
+    /* Divider */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 0;
+    }
+
+    .section-divider span {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .section-divider::before,
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--card-border);
+    }
+
+    /* Qty row */
+    .qty-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      background: var(--card-border);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .qty-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .qty-input {
+      width: 60px;
+      text-align: center;
+    }
+
+    /* Toggle switch for optional fields */
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--text-dim);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    .toggle-switch input:checked+.toggle-slider {
+      background: var(--accent);
+    }
+
+    .toggle-switch input:checked+.toggle-slider::before {
+      transform: translateX(16px);
+    }
+
+    .toggle-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* ═══════ BUTTONS ═══════ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--font);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      padding: 10px 18px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8b83ff);
+      color: white;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px var(--accent-glow);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), #00b896);
+      color: #001a14;
+      box-shadow: 0 4px 16px var(--success-glow);
+      font-weight: 700;
+    }
+
+    .btn-success:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px var(--success-glow);
+    }
+
+    .btn-success:active {
+      transform: translateY(0);
+    }
+
+    .btn-success:disabled {
+      background: #1e2640;
+      color: var(--text-dim);
+      box-shadow: none;
+      transform: none;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+
+    .btn-danger-ghost:hover {
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+    }
+
+    /* ═══════ RIGHT PANEL ═══════ */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ═══════ LABEL CANVAS PREVIEW ═══════ */
+    .preview-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: var(--radius);
+    }
+
+    .preview-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    #labelCanvas {
+      border-radius: 8px;
+      display: block;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      image-rendering: crisp-edges;
+    }
+
+    .preview-dims {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-family: var(--mono);
+    }
+
+    /* ═══════ XPML OUTPUT ═══════ */
+    .xpml-output-box {
+      position: relative;
+    }
+
+    .xpml-textarea {
+      width: 100%;
+      height: 260px;
+      background: #050710;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #a5f3fc;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      tab-size: 2;
+    }
+
+    .xpml-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .xpml-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* ═══════ TOAST ═══════ */
+    #toastContainer {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      animation: slideIn 0.3s ease;
+      max-width: 320px;
+      pointer-events: all;
+    }
+
+    .toast.success {
+      border-color: rgba(0, 217, 163, 0.4);
+      color: var(--success);
+    }
+
+    .toast.error {
+      border-color: rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+    }
+
+    .toast.info {
+      border-color: rgba(108, 99, 255, 0.4);
+      color: #a78bfa;
+    }
+
+    .toast.warn {
+      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--warn);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(30px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideOut {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+
+      to {
+        opacity: 0;
+        transform: translateX(30px);
+      }
+    }
+
+    .toast.out {
+      animation: slideOut 0.3s ease forwards;
+    }
+
+    /* ═══════ STATUS BAR ═══════ */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-bar-msg {
+      color: var(--text-muted);
+      font-family: var(--mono);
+      flex: 1;
+    }
+
+    .status-bar-msg.ok {
+      color: var(--success);
+    }
+
+    .status-bar-msg.err {
+      color: var(--danger);
+    }
+
+    .status-bar-msg.busy {
+      color: var(--warn);
+    }
+
+    /* ═══════ PROGRESS BAR ═══════ */
+    .print-progress {
+      height: 3px;
+      background: var(--card-border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .print-progress.visible {
+      display: block;
+    }
+
+    .print-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.2s;
+    }
+
+    /* ═══════ SECTION SPACING ═══════ */
+    .action-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .print-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .qty-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">🎫</div>
+      <div>
+        <h1>Custom QR Badge Print</h1>
+        <p>Smart label generator · 72 × 50 mm thermal</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <a href="/" class="nav-pill">← Home</a>
+      <a href="/qrprinting" class="nav-pill">Studio →</a>
+
+      <div class="bt-pill">
+        <span id="btDot" class="bt-dot"></span>
+        <span id="btStatusText">Disconnected</span>
+      </div>
+
+      <button class="btn btn-primary btn-sm" id="btnConnect" onclick="toggleBluetooth()">
+        🔵 Connect BT
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══ WORKSPACE ═══ -->
+  <div class="workspace">
+
+    <!-- ═══ LEFT: FORM PANEL ═══ -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">📝</div>
+          <div>
+            <h2>Badge Details</h2>
+            <p>Fill in details — preview updates live</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+
+          <!-- Name -->
+          <div class="form-group">
+            <label class="form-label" for="inputName">
+              Full Name <span class="label-badge">Required</span>
+            </label>
+            <input id="inputName" class="form-input" type="text" placeholder="e.g. Professor Nilesh Shadashiv Kumar"
+              oninput="onFormChange()" />
+          </div>
+
+          <!-- Name Preview -->
+          <div class="name-preview-bar">
+            <span class="name-preview-label">Label will print:</span>
+            <span id="namePrintPreview" class="name-preview-value full">—</span>
+          </div>
+
+          <!-- Phone + Email -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="inputPhone">
+                Phone <span class="label-badge">Required</span>
+              </label>
+              <input id="inputPhone" class="form-input" type="tel" placeholder="+91 98765 43210"
+                oninput="onFormChange()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="inputEmail">
+                Email <span class="label-badge optional">Optional</span>
+              </label>
+              <input id="inputEmail" class="form-input" type="email" placeholder="name@domain.com"
+                oninput="onFormChange()" />
+            </div>
+          </div>
+
+          <div class="section-divider"><span>Label Options</span></div>
+
+          <!-- Optional Badge Label (VIP / DELEGATE etc.) -->
+          <div class="form-group">
+            <label class="form-label" for="inputBadgeLabel">
+              Badge Label above QR
+              <span class="label-badge optional">Optional — leave blank to skip</span>
+            </label>
+            <input id="inputBadgeLabel" class="form-input" type="text" placeholder="e.g.  VIP  /  DELEGATE  /  SPEAKER"
+              oninput="onFormChange()" />
+          </div>
+
+          <div class="section-divider"><span>Bottom Texts</span></div>
+
+          <!-- Bottom labels -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="inputBottomRight">Bottom Right</label>
+              <input id="inputBottomRight" class="form-input" type="text" value="Pavitram Sohala"
+                oninput="onFormChange()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="inputBottomLeft">Bottom Left</label>
+              <input id="inputBottomLeft" class="form-input" type="text" value="RMBF INT. BIZNEXT 2025"
+                oninput="onFormChange()" />
+            </div>
+          </div>
+
+          <div class="section-divider"><span>Printer / QR Settings</span></div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="inputScannerId">
+                Scanner ID <span class="label-badge optional">Optional</span>
+              </label>
+              <input id="inputScannerId" class="form-input" type="text" placeholder="SCANNER_01"
+                oninput="onFormChange()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <div class="qty-row">
+                <button class="qty-btn" onclick="adjustQty(-1)">−</button>
+                <input id="inputQty" class="form-input qty-input" type="number" min="1" max="99" value="1"
+                  oninput="onFormChange()" />
+                <button class="qty-btn" onclick="adjustQty(1)">+</button>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /form-grid -->
+
+        <!-- ═══ ACTION PANEL ═══ -->
+        <div class="action-panel" style="margin-top: 18px;">
+          <div class="print-row">
+            <button id="btnPrint" class="btn btn-success" onclick="doPrint()" disabled>
+              🖨️ Print Label
+            </button>
+          </div>
+
+          <div class="print-progress" id="printProgress">
+            <div class="print-progress-bar" id="printProgressBar"></div>
+          </div>
+
+          <div class="status-bar">
+            <span id="statusMsg" class="status-bar-msg">Connect Bluetooth printer to enable printing.</span>
+          </div>
+        </div>
+
+      </div><!-- /card -->
+    </div><!-- /left panel -->
+
+    <!-- ═══ RIGHT PANEL ═══ -->
+    <div class="right-panel">
+
+      <!-- Preview Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon" style="background: linear-gradient(135deg, #00d9a3, #0ea5e9);">👁</div>
+          <div>
+            <h2>Label Preview</h2>
+            <p>Live visual — 72 × 50 mm label simulation</p>
+          </div>
+        </div>
+
+        <div class="preview-wrapper">
+          <span class="preview-title">Label Preview (scaled)</span>
+          <canvas id="labelCanvas" width="576" height="400"></canvas>
+          <span class="preview-dims">72mm × 50mm · 203 DPI · 576 × 400 dots</span>
+        </div>
+      </div>
+
+      <!-- XPML Output Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon" style="background: linear-gradient(135deg, #0ea5e9, #6c63ff);">💾</div>
+          <div>
+            <h2>Generated XPML</h2>
+            <p>Ready-to-use TSPL code — copy or send directly</p>
+          </div>
+        </div>
+
+        <div class="xpml-output-box">
+          <textarea id="xpmlOutput" class="xpml-textarea" readonly
+            placeholder="Fill in the form to generate XPML..."></textarea>
+        </div>
+
+        <div class="xpml-actions">
+          <button class="btn btn-ghost btn-sm" onclick="copyXpml()">📋 Copy XPML</button>
+          <button class="btn btn-ghost btn-sm" onclick="downloadXpml()">⬇ Download .prn</button>
+        </div>
+      </div>
+
+    </div><!-- /right-panel -->
+  </div><!-- /workspace -->
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer"></div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════════
+    //  CONSTANTS & STATE
+    // ═══════════════════════════════════════════════════════════════
+
+    // Label spec: 72mm × 50mm @ 203dpi = 576 × 400 dots
+    const LABEL_W_DOTS = 576;
+    const LABEL_H_DOTS = 400;
+
+    // ROMAN.TTF size 14 is actually quite wide. A char width of 22 dots works much better for centering.
+    const CHAR_WIDTH_DOTS = 22;
+    const MAX_NAME_CHARS = 20; // threshold before shortening kicks in
+
+    // QR code position (from original XPML)
+    // X=107, Y=116. If label width is 72mm (576 dots), this is on the left half.
+    // We'll trust the user's original X coordinates for the layout.
+    const QR_X = 107, QR_Y = 116, QR_SIZE_DOTS = 140; // size=4 module → ~140 dots
+
+    // Name Y position in dots (from original: Y=20 → dot row 20)
+    const NAME_Y = 20;
+
+    // Badge label Y (above name, if provided)
+    const BADGE_LABEL_Y = 355; // near top of label
+
+    // Bottom text Y
+    const BOTTOM_Y = 349;
+
+    // Known title prefixes to shorten
+    const TITLE_MAP = {
+      'professor': 'Prof',
+      'doctor': 'Dr',
+      'dr.': 'Dr',
+      'advocate': 'Adv',
+      'adv.': 'Adv',
+      'honourable': 'Hon',
+      'honorable': 'Hon',
+      'reverend': 'Rev',
+      'captain': 'Capt',
+      'major': 'Maj',
+      'colonel': 'Col',
+      'brigadier': 'Brig',
+      'general': 'Gen',
+      'engineer': 'Er',
+      'chartered': 'CA',
+      'sir': 'Sir',
+      'mr': 'Mr',
+      'mr.': 'Mr',
+      'mrs': 'Mrs',
+      'mrs.': 'Mrs',
+      'ms': 'Ms',
+      'ms.': 'Ms',
+      'dr': 'Dr',
+      'prof': 'Prof',
+      'prof.': 'Prof',
+    };
+
+    // BLE
+    const BLE_SERVICES = [
+      '0000ffe0-0000-1000-8000-00805f9b34fb',
+      '0000ff00-0000-1000-8000-00805f9b34fb',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+      '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+      '000018f0-0000-1000-8000-00805f9b34fb'
+    ];
+
+    let bleDevice = null;
+    let bleCharacteristic = null;
+    let isPrinting = false;
+
+    // ═══════════════════════════════════════════════════════════════
+    //  NAME SHORTENING ALGORITHM
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Returns shortened display name for thermal label.
+     * Strategy (in order):
+     *   1. Return full name if ≤ MAX_NAME_CHARS
+     *   2. Shorten known title prefix
+     *   3. Reduce middle names to initials
+     *   4. Reduce first name to initial too (keep last name full)
+     *   5. Hard truncate at MAX_NAME_CHARS
+     */
+    function compactUsername(fullName, maxChars = MAX_NAME_CHARS) {
+      if (!fullName || !fullName.trim()) return '';
+      const name = fullName.trim();
+      if (name.length <= maxChars) return name;
+
+      const parts = name.split(/\s+/);
+      if (parts.length === 0) return name;
+
+      // Step 1: Detect and shorten title prefix
+      let titleShort = null;
+      let nameParts = [...parts];
+      const firstLower = parts[0].toLowerCase().replace(/\.$/, '');
+      if (TITLE_MAP[firstLower]) {
+        titleShort = TITLE_MAP[firstLower];
+        nameParts = parts.slice(1); // remove title from name parts
+      } else if (TITLE_MAP[parts[0].toLowerCase()]) {
+        titleShort = TITLE_MAP[parts[0].toLowerCase()];
+        nameParts = parts.slice(1);
+      }
+
+      // Helper: reconstruct with optional title
+      function build(titlePart, nameArr) {
+        const arr = titlePart ? [titlePart, ...nameArr] : nameArr;
+        return arr.join(' ');
+      }
+
+      // After title shortening, check length
+      {
+        const candidate = build(titleShort, nameParts);
+        if (candidate.length <= maxChars) return candidate;
+      }
+
+      // Step 2: Shorten middle names to initials (keep first + last full)
+      if (nameParts.length >= 3) {
+        const first = nameParts[0];
+        const last = nameParts[nameParts.length - 1];
+        const midInitials = nameParts.slice(1, -1).map(p => p[0].toUpperCase() + '.');
+        const candidate = build(titleShort, [first, ...midInitials, last]);
+        if (candidate.length <= maxChars) return candidate;
+      }
+
+      // Step 3: Reduce all middle names + first name middle part to initial (first initial + last)
+      if (nameParts.length >= 2) {
+        const last = nameParts[nameParts.length - 1];
+        const first = nameParts[0];
+        // Try first name only + last
+        const candidate = build(titleShort, [first, last]);
+        if (candidate.length <= maxChars) return candidate;
+      }
+
+      // Step 4: title + first initial + last
+      if (nameParts.length >= 2) {
+        const last = nameParts[nameParts.length - 1];
+        const firstInitial = nameParts[0][0].toUpperCase() + '.';
+        const candidate = build(titleShort, [firstInitial, last]);
+        if (candidate.length <= maxChars) return candidate;
+      }
+
+      // Step 5: Hard truncate
+      const raw = build(titleShort, nameParts);
+      return raw.substring(0, maxChars - 1) + '…';
+    }
+
+    /**
+     * Calculate centered X dot position for a text string on the label.
+     * charWidth: approximate dots per character for the chosen font/size.
+     */
+    function centeredX(text, charWidthDots = CHAR_WIDTH_DOTS) {
+      const textWidthDots = text.length * charWidthDots;
+      const x = Math.round((LABEL_W_DOTS - textWidthDots) / 2);
+      return Math.max(0, x);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  XPML GENERATOR
+    // ═══════════════════════════════════════════════════════════════
+
+    function buildXpml() {
+      const rawName = document.getElementById('inputName').value.trim();
+      const phone = document.getElementById('inputPhone').value.trim();
+      const email = document.getElementById('inputEmail').value.trim();
+      const badgeLabel = document.getElementById('inputBadgeLabel').value.trim();
+      const bottomRight = document.getElementById('inputBottomRight').value.trim() || 'Pavitram Sohala';
+      const bottomLeft = document.getElementById('inputBottomLeft').value.trim() || 'RMBF INT. BIZNEXT 2025';
+      const scannerId = document.getElementById('inputScannerId').value.trim() || 'SCANNER_ID';
+      const qty = parseInt(document.getElementById('inputQty').value) || 1;
+
+      const displayName = compactUsername(rawName);
+      const nameX = centeredX(displayName);
+
+      // Badge label X (centered, slightly larger char width)
+      const badgeLabelX = badgeLabel ? centeredX(badgeLabel, 11) : 0;
+
+      const emailLine = email
+        ? `EMAIL:${email}`
+        : `EMAIL:`;
+
+      const qrData = `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${rawName || 'N/A'}\r\nTEL;TYPE=CELL:${phone || ''}\r\n${emailLine}\r\nPRODID:${scannerId}\r\nEND:VCARD`;
+
+      let lines = [];
+
+      // Header block
+      lines.push(`<xpml><page quantity='0' pitch='50.0 mm'></xpml>SIZE 72 mm, 50 mm`);
+      lines.push(`GAP 3 mm, 0 mm`);
+      lines.push(`SET RIBBON OFF`);
+      lines.push(`DIRECTION 0,0`);
+      lines.push(`REFERENCE 0,0`);
+      lines.push(`OFFSET 0 mm`);
+      lines.push(`SET PEEL OFF`);
+      lines.push(`SET CUTTER OFF`);
+      lines.push(`<xpml></page></xpml><xpml><page quantity='${qty}' pitch='50.0 mm'></xpml>SET TEAR ON`);
+      lines.push(`CLS`);
+
+      // QR Code
+      lines.push(`QRCODE ${QR_X},${QR_Y},L,4,A,0,M2,S7,"${qrData}"`);
+      lines.push(``);
+      lines.push(`CODEPAGE 1252`);
+      lines.push(``);
+
+      // Optional badge label above QR (if provided)
+      if (badgeLabel) {
+        lines.push(`TEXT ${badgeLabelX},${BADGE_LABEL_Y},"ROMAN.TTF",0,1,16,"${badgeLabel.toUpperCase()}"`);
+      }
+
+      // Name text — centered
+      if (displayName) {
+        lines.push(`TEXT ${nameX},${NAME_Y},"ROMAN.TTF",0,1,14,"${displayName}"`);
+      }
+
+      // Fixed bottom texts
+      lines.push(`TEXT 132,${BOTTOM_Y},"0",0,11,10,"${bottomRight}"`);
+      lines.push(`TEXT 38,${BOTTOM_Y},"0",0,11,10,"${bottomLeft}"`);
+      lines.push(``);
+      lines.push(`PRINT ${qty},1`);
+      lines.push(`<xpml></page></xpml><xpml><end/></xpml>`);
+
+      return lines.join('\r\n');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  CANVAS PREVIEW RENDERER
+    // ═══════════════════════════════════════════════════════════════
+
+    const canvas = document.getElementById('labelCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Scale canvas for display (maintain 72:50 ratio, max width ~520px)
+    const DISPLAY_W = 504;
+    const DISPLAY_H = Math.round(DISPLAY_W * (LABEL_H_DOTS / LABEL_W_DOTS));
+    const SCALE = DISPLAY_W / LABEL_W_DOTS;
+
+    canvas.style.width = DISPLAY_W + 'px';
+    canvas.style.height = DISPLAY_H + 'px';
+    canvas.width = DISPLAY_W;
+    canvas.height = DISPLAY_H;
+
+    function dotsToCanvas(dotX, dotY) {
+      return { x: dotX * SCALE, y: dotY * SCALE };
+    }
+
+    function drawPreview() {
+      const rawName = document.getElementById('inputName').value.trim();
+      const badgeLabel = document.getElementById('inputBadgeLabel').value.trim();
+      const bottomRight = document.getElementById('inputBottomRight').value.trim() || 'Pavitram Sohala';
+      const bottomLeft = document.getElementById('inputBottomLeft').value.trim() || 'RMBF INT. BIZNEXT 2025';
+      const displayName = compactUsername(rawName);
+      const nameX = centeredX(displayName);
+      const badgeLabelX = badgeLabel ? centeredX(badgeLabel, 11) : 0;
+
+      // Clear
+      ctx.clearRect(0, 0, DISPLAY_W, DISPLAY_H);
+
+      // Label background (white paper)
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 0, 0, DISPLAY_W, DISPLAY_H, 6);
+      ctx.fill();
+
+      // Subtle paper texture grid
+      ctx.strokeStyle = 'rgba(0,0,0,0.03)';
+      ctx.lineWidth = 0.5;
+      for (let y = 0; y < DISPLAY_H; y += 10) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(DISPLAY_W, y); ctx.stroke();
+      }
+
+      // Label border
+      ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, 0.5, 0.5, DISPLAY_W - 1, DISPLAY_H - 1, 6);
+      ctx.stroke();
+
+      // ── QR Code placeholder ──
+      const qrPos = dotsToCanvas(QR_X, QR_Y);
+      const qrSize = QR_SIZE_DOTS * SCALE;
+
+      ctx.fillStyle = '#1a1a2e';
+      roundRect(ctx, qrPos.x, qrPos.y, qrSize, qrSize, 3);
+      ctx.fill();
+
+      // QR pattern dots (visual sim)
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          if ((r + c) % 2 === 0) {
+            ctx.fillRect(
+              qrPos.x + c * (qrSize / 7) + 2,
+              qrPos.y + r * (qrSize / 7) + 2,
+              qrSize / 7 - 4,
+              qrSize / 7 - 4
+            );
+          }
+        }
+      }
+
+      // QR finder squares
+      drawFinderSquare(ctx, qrPos.x + 3, qrPos.y + 3, qrSize * 0.22);
+      drawFinderSquare(ctx, qrPos.x + qrSize - qrSize * 0.22 - 3, qrPos.y + 3, qrSize * 0.22);
+      drawFinderSquare(ctx, qrPos.x + 3, qrPos.y + qrSize - qrSize * 0.22 - 3, qrSize * 0.22);
+
+      // QR label text
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = `bold ${Math.round(qrSize * 0.12)}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('QR', qrPos.x + qrSize / 2, qrPos.y + qrSize / 2 + 4);
+
+      // ── Name text ──
+      if (displayName) {
+        const namePos = dotsToCanvas(nameX, NAME_Y);
+        const nameFontSize = Math.max(8, Math.round(14 * SCALE * 0.85));
+        ctx.fillStyle = '#111';
+        ctx.font = `bold ${nameFontSize}px 'Arial Narrow', Arial, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(displayName, namePos.x, namePos.y + nameFontSize);
+      }
+
+      // ── Optional badge label ──
+      if (badgeLabel) {
+        const blPos = dotsToCanvas(badgeLabelX, BADGE_LABEL_Y);
+        const blFontSize = Math.max(7, Math.round(16 * SCALE * 0.9));
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = `900 ${blFontSize}px 'Arial', sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(badgeLabel.toUpperCase(), blPos.x, blPos.y + blFontSize * 0.7);
+      }
+
+      // ── Bottom texts ──
+      const btFontSize = Math.max(5, Math.round(10 * SCALE * 0.85));
+      ctx.font = `${btFontSize}px monospace`;
+      ctx.fillStyle = '#444';
+
+      const btRightPos = dotsToCanvas(132, BOTTOM_Y);
+      ctx.textAlign = 'left';
+      ctx.fillText(bottomRight, btRightPos.x, btRightPos.y + btFontSize);
+
+      const btLeftPos = dotsToCanvas(38, BOTTOM_Y);
+      ctx.textAlign = 'left';
+      ctx.fillText(bottomLeft, btLeftPos.x, btLeftPos.y + btFontSize);
+
+      // ── Gap indicator line at bottom ──
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, DISPLAY_H - 1);
+      ctx.lineTo(DISPLAY_W, DISPLAY_H - 1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawFinderSquare(ctx, x, y, size) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, size, size);
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      const inner = size * 0.4;
+      ctx.fillRect(x + (size - inner) / 2, y + (size - inner) / 2, inner, inner);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  FORM CHANGE HANDLER
+    // ═══════════════════════════════════════════════════════════════
+
+    function onFormChange() {
+      const rawName = document.getElementById('inputName').value.trim();
+      const displayName = compactUsername(rawName);
+      const previewEl = document.getElementById('namePrintPreview');
+
+      if (!rawName) {
+        previewEl.textContent = '—';
+        previewEl.className = 'name-preview-value full';
+      } else {
+        previewEl.textContent = displayName;
+        previewEl.className = (displayName !== rawName)
+          ? 'name-preview-value short'
+          : 'name-preview-value full';
+      }
+
+      // Regenerate XPML
+      const xpml = buildXpml();
+      document.getElementById('xpmlOutput').value = xpml;
+
+      // Redraw canvas
+      drawPreview();
+
+      // Highlight non-empty inputs
+      document.querySelectorAll('.form-input').forEach(inp => {
+        inp.classList.toggle('has-value', inp.value.trim().length > 0);
+      });
+    }
+
+    function adjustQty(delta) {
+      const inp = document.getElementById('inputQty');
+      let val = parseInt(inp.value) || 1;
+      val = Math.max(1, Math.min(99, val + delta));
+      inp.value = val;
+      onFormChange();
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  COPY / DOWNLOAD
+    // ═══════════════════════════════════════════════════════════════
+
+    function copyXpml() {
+      const xpml = document.getElementById('xpmlOutput').value;
+      if (!xpml.trim()) { toast('No XPML generated yet. Fill in the form first.', 'warn'); return; }
+      navigator.clipboard.writeText(xpml).then(() => {
+        toast('XPML copied to clipboard!', 'success');
+      }).catch(() => {
+        toast('Could not copy — please select and copy manually.', 'error');
+      });
+    }
+
+    function downloadXpml() {
+      const xpml = document.getElementById('xpmlOutput').value;
+      if (!xpml.trim()) { toast('No XPML generated yet.', 'warn'); return; }
+      const name = document.getElementById('inputName').value.trim().replace(/\s+/g, '_') || 'badge';
+      const blob = new Blob([xpml], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${name}_label.prn`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Downloaded label .prn file!', 'success');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  BLUETOOTH
+    // ═══════════════════════════════════════════════════════════════
+
+    const btDot = document.getElementById('btDot');
+    const btStatusText = document.getElementById('btStatusText');
+    const btnConnect = document.getElementById('btnConnect');
+    const btnPrint = document.getElementById('btnPrint');
+
+    async function toggleBluetooth() {
+      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+        onDisconnected();
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        toast('Web Bluetooth not supported. Please use Chrome or Edge.', 'error');
+        return;
+      }
+
+      try {
+        btDot.className = 'bt-dot connecting';
+        btStatusText.textContent = 'Scanning...';
+        btnConnect.textContent = '⏳ Scanning...';
+        setStatus('Select your printer in the browser popup...', 'busy');
+
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_SERVICES
+        });
+
+        bleDevice = device;
+        device.addEventListener('gattserverdisconnected', onDisconnected);
+
+        btStatusText.textContent = 'Connecting...';
+        const server = await device.gatt.connect();
+
+        let charFound = null;
+
+        for (const sUuid of BLE_SERVICES) {
+          try {
+            const service = await server.getPrimaryService(sUuid);
+            const chars = await service.getCharacteristics();
+            for (const c of chars) {
+              if (c.properties.write || c.properties.writeWithoutResponse) {
+                charFound = c; break;
+              }
+            }
+          } catch (e) { }
+          if (charFound) break;
+        }
+
+        if (!charFound) {
+          try {
+            const services = await server.getPrimaryServices();
+            for (const s of services) {
+              const chars = await s.getCharacteristics();
+              for (const c of chars) {
+                if (c.properties.write || c.properties.writeWithoutResponse) {
+                  charFound = c; break;
+                }
+              }
+              if (charFound) break;
+            }
+          } catch (e) { }
+        }
+
+        if (!charFound) throw new Error('No writable BLE characteristic found on this printer.');
+
+        bleCharacteristic = charFound;
+        btDot.className = 'bt-dot connected';
+        btStatusText.textContent = device.name || 'Printer';
+        btnConnect.textContent = '🔴 Disconnect';
+        btnPrint.disabled = false;
+        setStatus(`Connected to ${device.name || 'printer'}. Ready to print!`, 'ok');
+        toast(`Connected: ${device.name || 'Printer'}`, 'success');
+
+      } catch (err) {
+        onDisconnected();
+        if (err.name !== 'NotFoundError') {
+          toast('Bluetooth error: ' + err.message, 'error');
+          setStatus('Connection failed: ' + err.message, 'err');
+        } else {
+          setStatus('Pairing cancelled.', '');
+        }
+      }
+    }
+
+    function onDisconnected() {
+      bleCharacteristic = null;
+      bleDevice = null;
+      btDot.className = 'bt-dot';
+      btStatusText.textContent = 'Disconnected';
+      btnConnect.textContent = '🔵 Connect BT';
+      btnPrint.disabled = true;
+      setStatus('Printer disconnected.', '');
+      toast('Printer disconnected', 'warn');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  PRINT
+    // ═══════════════════════════════════════════════════════════════
+
+    function sanitizeXpmlForPrint(xpml) {
+      // Strip XPML wrapper tags, keep TSPL commands
+      return xpml
+        .split(/\r?\n/)
+        .map(line => {
+          let l = line.trim();
+          // Remove xpml tags inline
+          l = l.replace(/<xpml[^>]*>/gi, '')
+            .replace(/<\/xpml>/gi, '')
+            .replace(/<page[^>]*>/gi, '')
+            .replace(/<\/page>/gi, '')
+            .replace(/<end[^>]*\/?>/gi, '')
+            .trim();
+          return l;
+        })
+        .filter(Boolean)
+        .join('\r\n') + '\r\n';
+    }
+
+    async function doPrint() {
+      if (!bleCharacteristic || !bleDevice || !bleDevice.gatt.connected) {
+        toast('Please connect your Bluetooth printer first.', 'error');
+        return;
+      }
+
+      const rawName = document.getElementById('inputName').value.trim();
+      if (!rawName) {
+        toast('Please enter a name before printing.', 'warn');
+        return;
+      }
+
+      const phone = document.getElementById('inputPhone').value.trim();
+      if (!phone) {
+        toast('Please enter a phone number before printing.', 'warn');
+        return;
+      }
+
+      if (isPrinting) return;
+      isPrinting = true;
+
+      const xpml = buildXpml();
+      const tsplData = sanitizeXpmlForPrint(xpml);
+      const encoder = new TextEncoder();
+      const rawBytes = encoder.encode(tsplData);
+
+      btnPrint.disabled = true;
+      btnPrint.textContent = '⏳ Printing...';
+
+      const progressEl = document.getElementById('printProgress');
+      const progressBar = document.getElementById('printProgressBar');
+      progressEl.classList.add('visible');
+      progressBar.style.width = '0%';
+
+      setStatus(`Sending ${rawBytes.length} bytes to printer...`, 'busy');
+
+      try {
+        const CHUNK = 20;
+        let offset = 0;
+
+        while (offset < rawBytes.length) {
+          const chunk = rawBytes.slice(offset, offset + CHUNK);
+          if (bleCharacteristic.properties.writeWithoutResponse) {
+            await bleCharacteristic.writeValueWithoutResponse(chunk);
+          } else {
+            await bleCharacteristic.writeValue(chunk);
+          }
+          offset += chunk.length;
+          const pct = Math.round((offset / rawBytes.length) * 100);
+          progressBar.style.width = pct + '%';
+          await new Promise(r => setTimeout(r, 20));
+        }
+
+        setStatus(`✔ Print job sent! (${rawBytes.length} bytes)`, 'ok');
+        toast('Label printed successfully!', 'success');
+        progressBar.style.width = '100%';
+        setTimeout(() => { progressEl.classList.remove('visible'); progressBar.style.width = '0%'; }, 2000);
+
+      } catch (err) {
+        toast('Print error: ' + err.message, 'error');
+        setStatus('Print failed: ' + err.message, 'err');
+        progressEl.classList.remove('visible');
+      } finally {
+        isPrinting = false;
+        btnPrint.disabled = false;
+        btnPrint.textContent = '🖨️ Print Label';
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  STATUS + TOAST
+    // ═══════════════════════════════════════════════════════════════
+
+    function setStatus(msg, type = '') {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.className = 'status-bar-msg ' + type;
+    }
+
+    function toast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+
+      const icon = { success: '✅', error: '❌', warn: '⚠️', info: 'ℹ️' }[type] || 'ℹ️';
+      el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.classList.add('out');
+        el.addEventListener('animationend', () => el.remove());
+      }, 3500);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  INIT
+    // ═══════════════════════════════════════════════════════════════
+
+    // Draw empty preview on load
+    drawPreview();
+    // Trigger initial XPML generation with defaults
+    onFormChange();
+  </script>
+</body>
+
+</html>
