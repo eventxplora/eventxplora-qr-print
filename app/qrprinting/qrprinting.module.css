@@ -1,12 +1,12 @@
 /* Modern Industrial / Cyberpunk Thermal Dashboard Styling */
-:root {
+.page {
   --bg-main: #0a0d14;
   --bg-card: #121824;
   --bg-card-hover: #172033;
   --bg-input: #0e131d;
   --border-color: #1e293b;
   --border-focus: #3b82f6;
-  
+
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
@@ -21,20 +21,12 @@
   --paper-bg: #fafafa;
   --paper-ink: #111827;
   --paper-shadow: rgba(0, 0, 0, 0.45);
-  
+
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
-}
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
   line-height: 1.5;
@@ -381,7 +373,7 @@ body {
   color: var(--text-dim);
 }
 .info-val {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   color: var(--accent-cyan);
 }
 
@@ -462,7 +454,7 @@ body {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 12px;
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-family: var(--font-jetbrains-mono), 'Fira Code', Consolas, monospace;
   font-size: 0.85rem;
   color: #e2e8f0;
   line-height: 1.6;
@@ -515,7 +507,7 @@ body {
   padding: 24px 18px 30px 18px;
   border-radius: 2px;
   box-shadow: 0 8px 24px var(--paper-shadow);
-  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
+  font-family: var(--font-jetbrains-mono), 'Courier New', Courier, monospace;
   font-size: 12px;
   line-height: 1.4;
   position: relative;
@@ -644,7 +636,7 @@ body {
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--accent-cyan);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
 }
 .stat-pill .lbl {
   font-size: 0.7rem;
@@ -664,7 +656,7 @@ body {
 .command-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   font-size: 0.75rem;
 }
 
@@ -733,7 +725,7 @@ body {
 .console-output {
   height: 120px;
   overflow-y: auto;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   font-size: 0.78rem;
   line-height: 1.5;
   padding: 8px;
@@ -846,7 +838,7 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
-.studio-tab-btn#studioTabXpml.active {
+.studio-tab-btn.xpml-tab.active {
   border-color: rgba(245, 158, 11, 0.4);
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(18, 24, 36, 0.95));
 }
@@ -913,7 +905,7 @@ body {
 
 .spec-item strong {
   color: var(--accent-amber);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
 }
 
 .spec-dots {
@@ -923,7 +915,7 @@ body {
 
 .objects-spec {
   color: var(--accent-cyan);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
 }
 
 /* XPML Info Banner */
@@ -995,7 +987,7 @@ body {
   background: #080d17;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), monospace;
   font-size: 0.72rem;
   color: var(--text-dim);
 }
@@ -1011,7 +1003,7 @@ body {
   border-radius: 8px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(226, 232, 240, 0.8);
   overflow: hidden;
-  font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
+  font-family: var(--font-jetbrains-mono), 'Courier New', Courier, monospace;
   user-select: text;
   box-sizing: border-box;
   transition: all 0.25s ease;
@@ -1082,5 +1074,3 @@ body {
   font-weight: bold;
   margin-top: 1px;
 }
-
-

@@ -1,27 +1,27 @@
 {
-  "name": "thermal-printer-xml-print",
-  "version": "1.0.0",
-  "description": "Web Bluetooth & Serial Bridge Thermal Printer for Scanlife/Xprinter XP-Q600",
-  "main": "server.js",
+  "name": "qrprinter",
+  "version": "0.1.0",
+  "private": true,
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "test": "node test-escpos.js"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
   },
-  "keywords": [
-    "escpos",
-    "thermal-printer",
-    "web-bluetooth",
-    "xprinter",
-    "xp-q600",
-    "serialport"
-  ],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
-    "@xmldom/xmldom": "^0.9.11",
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
+    "next": "16.3.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "serialport": "^12.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
   }
 }
