@@ -435,7 +435,53 @@ export function parseXPMLScript(tsplScript: string): XPMLParseResult {
       continue;
     }
 
-    const textMatch = stmt.match(/^TEXT\s+(\d+)\s*,\s*(\d+)\s*,\s*(?:"([^"]+)"|(\w+))\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*"([\s\S]*)"/i);
+    // BLOCK x,y,width,height,"font",rotation,x-mul,y-mul,[space,align,[fit,]]"content" — the paragraph
+    // sibling of TEXT, with a printer-native alignment (0/1=left, 2=center, 3=right) instead of a
+    // manually-computed X. The [space,align,[fit,]] group is optional, so it's matched as a whole.
+    const blockMatch = stmt.match(
+      /^BLOCK\s+(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(?:"([^"]+)"|(\w+))\s*,\s*(\d+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*\d+\s*,\s*(\d+)\s*(?:,\s*\d+\s*)?)?\s*,\s*"([\s\S]*)"/i
+    );
+    if (blockMatch) {
+      stats.textCount++;
+      const x = parseInt(blockMatch[1], 10);
+      const y = parseInt(blockMatch[2], 10);
+      const width = parseInt(blockMatch[3], 10);
+      const height = parseInt(blockMatch[4], 10);
+      const font = blockMatch[5] || blockMatch[6];
+      const rotation = parseInt(blockMatch[7], 10);
+      const xMul = parseFloat(blockMatch[8]);
+      const yMul = parseFloat(blockMatch[9]);
+      const alignCode = blockMatch[10] ? parseInt(blockMatch[10], 10) : 0;
+      const align = alignCode === 2 ? 'center' : alignCode === 3 ? 'right' : 'left';
+      const text = blockMatch[11];
+      let size = 'normal';
+      if (font === '4' || font === '5' || font.toUpperCase().includes('.TTF') || xMul > 1 || yMul > 1) size = 'double';
+      else if (font === '3') size = 'double-height';
+      commands.push({
+        type: 'text',
+        text,
+        align,
+        bold: font >= '3' || font.toUpperCase().includes('.TTF'),
+        font,
+        size,
+        width,
+        height,
+        xMul,
+        yMul,
+        rotation,
+        x,
+        y,
+        lineFeed: true,
+        _tsplX: x,
+        _tsplY: y,
+        _tsplFont: font
+      });
+      continue;
+    }
+
+    // The trailing (?:\d*\s*,\s*)? tolerates an optional (possibly blank) 8th field —
+    // some TSPL dialects add an alignment parameter here, e.g. `...,10,,"content"`.
+    const textMatch = stmt.match(/^TEXT\s+(\d+)\s*,\s*(\d+)\s*,\s*(?:"([^"]+)"|(\w+))\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(?:\d*\s*,\s*)?"([\s\S]*)"/i);
     if (textMatch) {
       stats.textCount++;
       const x = parseInt(textMatch[1], 10);

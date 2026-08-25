@@ -78,6 +78,34 @@ export async function requestBluetoothDevice(customServiceUuid?: string): Promis
   return navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
 }
 
+/** GATT service the 4BARCODE / OFFNOVA 2043PB TSPL label printers advertise (Nordic UART clone). */
+export const FOUR_BARCODE_SERVICE_UUID = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
+
+/** Name prefixes seen on 4BARCODE / OFFNOVA 2043PB devices, matching the {@link isTsplOnlyPrinterName} heuristic. */
+const FOUR_BARCODE_NAME_PREFIXES = ['4B-', 'OFFNOVA', '2043'];
+
+/**
+ * Opens the Bluetooth device chooser restricted to 4BARCODE / OFFNOVA TSPL label
+ * printers only (by advertised service UUID or name prefix), instead of listing
+ * every nearby BLE device like {@link requestBluetoothDevice} does.
+ */
+export async function requestFourBarcodePrinterDevice(): Promise<BluetoothDevice> {
+  if (!navigator.bluetooth) {
+    throw new Error('Web Bluetooth is not supported in this browser. Please use Chrome/Edge on localhost or HTTPS.');
+  }
+
+  const optionalServices: Array<string | number> = KNOWN_BLE_SERVICES.map((s) => s.uuid);
+  SHORT_BLE_SERVICE_UUIDS.forEach((u) => {
+    if (!optionalServices.includes(u)) optionalServices.push(u);
+  });
+  if (!optionalServices.includes(FOUR_BARCODE_SERVICE_UUID)) optionalServices.push(FOUR_BARCODE_SERVICE_UUID);
+
+  return navigator.bluetooth.requestDevice({
+    filters: [{ services: [FOUR_BARCODE_SERVICE_UUID] }, ...FOUR_BARCODE_NAME_PREFIXES.map((namePrefix) => ({ namePrefix }))],
+    optionalServices
+  });
+}
+
 export interface BleServiceOption {
   uuid: string;
   label: string;
@@ -166,13 +194,19 @@ export interface SendOptions {
   chunkSize?: number;
   chunkDelay?: number;
   onProgress?: (percent: number) => void;
+  /** Checked before every chunk; when aborted, throws a `DOMException('AbortError')` so an in-progress send can be cancelled mid-transfer. */
+  signal?: AbortSignal;
 }
 
 export async function sendViaBluetooth(characteristic: BluetoothRemoteGATTCharacteristic, bytes: Uint8Array, writeMode: BleWriteMode = 'auto', options: SendOptions = {}): Promise<void> {
-  const { chunkSize = 20, chunkDelay = 20, onProgress } = options;
+  const { chunkSize = 20, chunkDelay = 20, onProgress, signal } = options;
   const totalChunks = Math.ceil(bytes.length / chunkSize) || 1;
 
   for (let i = 0; i < bytes.length; i += chunkSize) {
+    if (signal?.aborted) {
+      throw new DOMException('Print cancelled', 'AbortError');
+    }
+
     const chunk = bytes.slice(i, i + chunkSize);
 
     if (writeMode === 'withResponse') {

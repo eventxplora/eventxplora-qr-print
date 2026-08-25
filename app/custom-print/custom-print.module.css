@@ -139,18 +139,29 @@
 
 /* ═══════ LAYOUT ═══════ */
 .workspace {
-  display: grid;
-  grid-template-columns: 420px 1fr;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
   gap: 20px;
   padding: 24px 28px;
-  max-width: 1280px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
+.cardConnection {
+  flex: 1 1 260px;
+}
+
+.cardFields {
+  flex: 1 1 340px;
+}
+
+.cardTemplate {
+  flex: 2 1 420px;
+}
+
+.cardActions {
+  flex: 1 1 300px;
 }
 
 /* ═══════ CARDS ═══════ */
@@ -424,6 +435,17 @@
   color: var(--text);
 }
 
+.btnDanger {
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--danger);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.btnDanger:hover {
+  background: var(--danger);
+  color: white;
+}
+
 .btnFull {
   width: 100%;
 }
@@ -431,72 +453,6 @@
 .btnSm {
   padding: 6px 12px;
   font-size: 0.78rem;
-}
-
-/* ═══════ RIGHT PANEL ═══════ */
-.rightPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-/* ═══════ LABEL CANVAS PREVIEW ═══════ */
-.previewWrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: var(--radius);
-}
-
-.previewTitle {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.labelCanvas {
-  border-radius: 8px;
-  display: block;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  image-rendering: crisp-edges;
-}
-
-.previewDims {
-  font-size: 0.7rem;
-  color: var(--text-dim);
-  font-family: var(--mono);
-}
-
-/* ═══════ XPML OUTPUT ═══════ */
-.xpmlTextarea {
-  width: 100%;
-  height: 260px;
-  background: #050710;
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  color: #a5f3fc;
-  line-height: 1.6;
-  resize: vertical;
-  outline: none;
-  tab-size: 2;
-}
-
-.xpmlTextarea:focus {
-  border-color: var(--accent);
-}
-
-.xpmlActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
 }
 
 /* ═══════ TOAST ═══════ */
@@ -590,6 +546,10 @@
   color: var(--warn);
 }
 
+.statusBarMsgWarn {
+  color: var(--warn);
+}
+
 /* ═══════ PROGRESS BAR ═══════ */
 .printProgress {
   height: 3px;
@@ -624,4 +584,293 @@
   grid-template-columns: 1fr auto;
   gap: 10px;
   align-items: end;
+}
+
+/* ═══════ DYNAMIC FIELDS ═══════ */
+.fieldsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fieldRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+}
+
+.fieldRowTop {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.fieldRowBottom {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.fieldIdInput {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+.fieldIdInputError {
+  border-color: var(--danger);
+}
+
+.fieldIdError {
+  font-size: 0.68rem;
+  color: var(--danger);
+}
+
+.fieldRemoveBtn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.fieldRemoveBtn:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white;
+}
+
+.tokenInsertBtn {
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 8px 10px;
+  background: rgba(108, 99, 255, 0.12);
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  border-radius: 6px;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.tokenInsertBtn:hover {
+  background: var(--accent);
+  color: white;
+}
+
+.addFieldBtn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: 1px dashed var(--card-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.addFieldBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(108, 99, 255, 0.06);
+}
+
+/* ═══════ TEMPLATE EDITOR ═══════ */
+.templateTextarea {
+  width: 100%;
+  height: 320px;
+  background: #050710;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: #a5f3fc;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+}
+
+.templateTextarea:focus {
+  border-color: var(--accent);
+}
+
+.warningBanner {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: var(--radius-sm);
+  color: var(--warn);
+  font-size: 0.78rem;
+}
+
+.filterLegend {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterLegendLabel {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-right: 2px;
+}
+
+.filterChip {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 2px 8px;
+  color: var(--text-muted);
+}
+
+.xpmlActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ═══════ PRINTER CONNECTION PANEL ═══════ */
+.printerList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.emptyHint {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.printerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s;
+}
+
+.printerRowActive {
+  border-color: rgba(0, 217, 163, 0.4);
+  background: rgba(0, 217, 163, 0.06);
+}
+
+.printerDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 6px var(--success);
+  flex-shrink: 0;
+}
+
+.printerName {
+  flex: 1;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.printerActiveBadge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--success);
+  background: rgba(0, 217, 163, 0.15);
+  border: 1px solid rgba(0, 217, 163, 0.3);
+  padding: 2px 8px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.printerSetActiveBtn {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--card-border);
+  padding: 3px 9px;
+  border-radius: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.printerSetActiveBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.printerRemoveBtn {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 0.7rem;
+}
+
+.printerRemoveBtn:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white;
+}
+
+.formSelect {
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-family: var(--font);
+  font-size: 0.86rem;
+  color: var(--text);
+  outline: none;
+  width: 100%;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.formSelect:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.formSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.templatePresetRow {
+  margin-bottom: 14px;
 }
